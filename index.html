@@ -403,13 +403,14 @@ function mkSec(){var R=D.mk||[];if(!R.length)return '<p class="msg">بيانات
 function capiSec(){var C=D.capi;if(!C)return '<p class="msg">أحداث ميتا لسه بتتحسب، ارجع بعد دقيقة</p>';
  var live=C.show==='live',dy=C.days||[],mk=C.mk||[],t=[0,0,0,0];dy.forEach(function(d){t[0]+=d[1];t[1]+=d[2];t[2]+=d[3];t[3]+=d[4]});
  var cv=C.cov||[0,0],cr=sd(cv[1],cv[0]),q=Number(C.q)||0;
- var h=head('أحداث ميتا','ميتا بتتعلم من الطلبات اللي اتأكدت واتسلّمت فعلاً، مش من أي ضغطة «إتمام الطلب». فبتجيب عملاء بيأكدوا ويستلموا.');
+ var h=head('أحداث ميتا','ميتا بتتعلم من الطلبات اللي اتأكدت واتسلّمت فعلاً.');
  h+=(C.mode==='off'?alert('bad','الإرسال متوقف دلوقتي.'):live?alert('ok','شغال على الإعلانات: كل طلب بيتأكد أو بيتسلّم بيوصل ميتا خلال 5 دقايق.'):alert('wn','وضع الاختبار: الأحداث بتظهر في «اختبار الأحداث» في مدير الأحداث بس، ولسه مش داخلة في تعلّم الإعلانات. التشغيل الفعلي بموافقة المالك.'));
- h+=grid('اللي اتبعت لميتا'+(live?'':' (اختبار)'),[
+ var miss=Math.max(0,cv[0]-cv[1]);
+ h+=grid('اللي اتبعت لميتا من أول التشغيل'+(live?'':' (اختبار)'),[
   kpi('طلب مؤكد',n(t[0]),'قيمته '+n(t[1])+' ج'),
-  kpi('طلب مسلَّم',n(t[2]),'قيمته '+n(t[3])+' ج'),
-  kpi('التغطية',pc(cr),n(cv[1])+' من '+n(cv[0])+' طلب مؤكد آخر 7 أيام',pbar(cr,cr>=.95?'var(--teal)':'var(--amber)','التغطية')),
-  kpi('جودة الربط',(q?q.toFixed(1):'—')+'<small> / 9</small>','بيانات مطابقة لكل حدث (تليفون، اسم، إيميل، الجهاز، الضغطة على الإعلان)',pbar(q/9,q>=7?'var(--teal)':'var(--amber)','جودة الربط'))
+  kpi('طلب مسلَّم',n(t[2]),'قيمته '+n(t[3])+' ج','<p class="kin">أكتر من المؤكد علشان فيه طلبات اتأكدت قبل التشغيل واتسلّمت بعده.</p>'),
+  kpi('التغطية',pc(cr),miss?'فاتنا '+n(miss)+' طلب مؤكد':'مفيش طلب مؤكد فاتنا',pbar(cr,cr>=.95?'var(--teal)':'var(--amber)','التغطية')+'<p class="kin">من الطلبات اللي اتأكدت آخر 7 أيام، لأن ميتا مابتقبلش أقدم من كده.</p>'),
+  kpi('جودة الربط',(q?q.toFixed(1):'—')+'<small> / 9</small>','من 9 بيانات بتعرّف العميل',pbar(q/9,q>=7?'var(--teal)':'var(--amber)','جودة الربط')+'<p class="kin">تليفون، اسم، إيميل، الجهاز، والضغطة على الإعلان.</p>')
  ],'آخر إرسال <b class="num">'+esc(C.last||'—')+'</b>');
  if(C.fail)h+=alert('bad',n(C.fail)+' محاولة ما وصلتش لميتا وهتتبعت تاني لوحدها. آخر سبب: '+esc(C.lastErr));
  var mn=mk.slice().sort(function(a,b){return (b[1]+b[3])-(a[1]+a[3])});
@@ -417,9 +418,9 @@ function capiSec(){var C=D.capi;if(!C)return '<p class="msg">أحداث ميتا
   +mn.map(function(x){return '<tr><td class="b pin">'+esc(MKN[x[0]]||x[0])+'</td><td class="e b">'+n(x[1])+'</td><td class="e">'+n(x[2])+'</td><td class="e b">'+n(x[3])+'</td><td class="e">'+n(x[4])+'</td></tr>'}).join('')
   +'<tr class="tot"><td class="pin">الإجمالي</td><td class="e">'+n(t[0])+'</td><td class="e">'+n(t[1])+'</td><td class="e">'+n(t[2])+'</td><td class="e">'+n(t[3])+'</td></tr></tbody></table></div></section>';
  var ds=dy.slice().reverse();
- if(ds.length)h+='<section class="sec"><div class="sh"><h2>يوم بيوم</h2><span class="sub">اليوم = يوم التأكيد أو التسليم الحقيقي</span></div><div class="tw cd"><table class="t"><thead><tr><th scope="col" class="pin">اليوم</th><th scope="col" class="e">طلب مؤكد</th><th scope="col" class="e">قيمته</th><th scope="col" class="e">طلب مسلَّم</th><th scope="col" class="e">قيمته</th></tr></thead><tbody>'
+ if(ds.length)h+='<section class="sec"><div class="sh"><h2>يوم بيوم</h2><span class="sub">المؤكد قبل التشغيل اتحسب يوم 29/11</span></div><div class="tw cd"><table class="t"><thead><tr><th scope="col" class="pin">اليوم</th><th scope="col" class="e">طلب مؤكد</th><th scope="col" class="e">قيمته</th><th scope="col" class="e">طلب مسلَّم</th><th scope="col" class="e">قيمته</th></tr></thead><tbody>'
   +ds.map(function(d){return '<tr><td class="b pin">'+dlab(d[0])+'</td><td class="e b">'+n(d[1])+'</td><td class="e">'+n(d[2])+'</td><td class="e b">'+n(d[3])+'</td><td class="e">'+n(d[4])+'</td></tr>'}).join('')+'</tbody></table></div></section>';
- h+='<section class="sec"><h2>بيشتغل إزاي</h2><p class="pgs" style="font-size:13.5px;margin:0;line-height:1.9">كل 5 دقايق السيستم بيدوّر على طلبات torath.co اللي اتأكدت أو اتسلّمت، ويبعت لكل طلب حدث واحد بس لبكسل Torath – Main (رقم الحدث ثابت، فمفيش تكرار). بيانات العميل بتتبعت متشفّرة، ومعاها الجهاز والضغطة على الإعلان من شوبيفاي علشان ميتا تعرف الإعلان اللي جابه. ميتا بتقبل أحداث آخر 7 أيام بس.</p></section>';
+ h+='<section class="sec"><h2>بيشتغل إزاي</h2>'+['كل 5 دقايق بيدوّر على طلبات torath.co الجديدة.','كل طلب بيتبعت مرة واحدة بس، فمفيش تكرار.','بيانات العميل بتتبعت متشفّرة.','ومعاها الجهاز والضغطة على الإعلان من شوبيفاي.','ميتا بتقبل أحداث آخر 7 أيام بس.'].map(function(x){return '<p class="pgs" style="margin:6px 0 0"><span class="dm"></span> '+x+'</p>'}).join('')+'</section>';
  return h}
 function render(p){return p==='fin'?fin(row(D.fin,M)):p==='day'?day():p==='prod'?prodSec():p==='inv'?invSec():p==='mk'?mkSec():p==='mkr'?mkRep():p==='capi'?capiSec():bd(row(D.bd,M))}
 function foot(){return '<footer class="foot"><span>المصدر: شيت الطلبات، وكشف شركة الشحن، وشيتات المصاريف</span><span>آخر تحديث للأرقام: <span class="num">'+esc(D.at)+'</span></span></footer>'}
