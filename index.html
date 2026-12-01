@@ -63,7 +63,7 @@ table.t tr:last-child td{border-bottom:0}
 table.t .e{text-align:center}table.t .b{font-weight:700}table.t .m{color:var(--muted)}
 table.t tr.tot td{background:var(--sunken);font-weight:700}
 table.t tr.hl td{background:var(--gold-soft)}table.t td.pin,table.t th.pin{position:sticky;right:0;z-index:1;background:var(--surface)}table.t th.pin{background:var(--sunken)}table.mx th,table.mx td{text-align:center}table.mx th.pin,table.mx td.pin{text-align:center;white-space:nowrap}table.mx th{white-space:normal;min-width:64px;line-height:1.35;vertical-align:bottom}table.t tr.tot td.pin{background:var(--sunken)}table.iv th,table.iv td{white-space:nowrap}
-table.pr th,table.pr td{white-space:nowrap}table.ivd th,table.ivd td{white-space:nowrap}table.t tr.hl td.pin{background:var(--gold-soft)}
+table.pr th,table.pr td{white-space:nowrap}table.ivd th,table.ivd td{white-space:nowrap}table.io th,table.io td{white-space:nowrap}table.t tr.hl td.pin{background:var(--gold-soft)}
 .pn2{display:inline-flex;align-items:center;justify-content:flex-start;gap:10px}table.t th.st,table.t td.st{text-align:start}.rk{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--sunken);color:var(--muted);font-size:12px;font-weight:600}
 .sh2{display:flex;align-items:center;gap:10px;min-width:160px}.sh2 .tr{flex:1;height:8px;background:var(--sunken);border-radius:999px;overflow:hidden}.sh2 .tr i{display:block;height:100%;background:var(--primary)}.sh2 span{width:48px;font-size:13px}
 .flow{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -107,12 +107,12 @@ dialog::backdrop{background:rgba(27,26,61,.45)}
  .rs{break-before:page}.rs:first-child{break-before:auto}
  .k,.pn,.flow,.alert,tr,.eq,.lgd{break-inside:avoid}h2{break-after:avoid}
  main,.rs{padding:0;gap:12px;max-width:none}.d{white-space:nowrap;font-size:10px}.k{gap:2px}
- .kg{grid-template-columns:repeat(min(var(--c,4),4),minmax(0,1fr));gap:8px}.k{padding:10px 12px}.kv{font-size:18px}.kl,.kn{font-size:11px}
+ .kg{grid-template-columns:repeat(min(var(--c,4),5),minmax(0,1fr));gap:8px}.k{padding:10px 12px}.kv{font-size:18px}.kl,.kn{font-size:11px}
  .hero{grid-template-columns:1fr 1fr;gap:10px}.pn{padding:14px 16px;gap:10px}.big{font-size:30px}
  .tw{overflow:visible;border-radius:8px}table.t{font-size:10.5px}table.t th,table.t td{padding:5px 7px}
  .flow{grid-template-columns:repeat(5,1fr)}.flow>div{padding:10px}.flow .v{font-size:16px}
  .seg,.noprint{display:none!important}
- table.iv{table-layout:fixed;width:100%;font-size:9.5px}table.iv th,table.iv td{padding:4px 3px;white-space:normal}table.iv .sh2 .tr{display:none}table.iv th.st{width:15%}table.iv td .dm{display:none} table.mx{table-layout:fixed;font-size:8.5px}table.mx th,table.mx td{padding:4px 2px;min-width:0;white-space:normal}table.mx th.pin{width:74px}.sh2 span{font-size:10.5px;width:40px}table.mx td.pin,table.mx th.pin{white-space:nowrap}table.t td.pin,table.t th.pin{position:static}
+ table.io{width:100%;font-size:9.5px}table.io th,table.io td{padding:4px 5px}table.io .sh2{min-width:0;gap:6px}table.io .sh2 span{width:34px;font-size:9.5px}table.iv{table-layout:fixed;width:100%;font-size:9.5px}table.iv th,table.iv td{padding:4px 3px;white-space:normal}table.iv .sh2 .tr{display:none}table.iv th.st{width:15%}table.iv td .dm{display:none} table.mx{table-layout:fixed;font-size:8.5px}table.mx th,table.mx td{padding:4px 2px;min-width:0;white-space:normal}table.mx th.pin{width:74px}.sh2 span{font-size:10.5px;width:40px}table.mx td.pin,table.mx th.pin{white-space:nowrap}table.t td.pin,table.t th.pin{position:static}
 }
 .rcov{background:#1f1e4d;color:#f3efe6;border-radius:0 0 14px 14px;padding:26px 28px;display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
 .rcov .b{display:flex;align-items:center;gap:10px;font-family:var(--fd);font-weight:700;font-size:16px}.rcov .b .dm{color:#c9a16a;width:10px;height:10px}
@@ -279,8 +279,10 @@ function prodSec(){var P0=D.prods||[];var cur=P0.filter(function(x){return M==='
 // 01/12 (المالك): المخزن بالشهور — الشهر الحالي = الحركة الكاملة من آخر جرد، والشهور اللي فاتت = المنصرف بس
 var IM='',MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function invMon(m){return MON[+m.slice(5)-1]+' '+m.slice(0,4)}
+function invMs(I){var cur=String(I.at).slice(0,7),ms=Object.keys(I.months||{});if(ms.indexOf(cur)<0)ms.push(cur);return ms.sort().reverse()}
+function invK(I){var ms=invMs(I);return IM&&ms.indexOf(IM)>=0?IM:String(I.at).slice(0,7)}
 function invSec(){var I=D.inv;if(!I||!I.items||!I.t||I.t.cnt===undefined)return '<p class="msg">بيانات المخزن لسه بتتحسب، ارجع بعد دقيقة</p>';
- var cur=String(I.at).slice(0,7),ms=Object.keys(I.months||{});if(ms.indexOf(cur)<0)ms.push(cur);ms.sort().reverse();var k=IM&&ms.indexOf(IM)>=0?IM:cur;
+ var cur=String(I.at).slice(0,7),ms=invMs(I),k=invK(I);
  var bar='<section class="sec noprint"><div class="seg per" role="group" aria-label="الشهر" data-bar="inv">'+ms.map(function(m){return '<button type="button" data-k="'+m+'" aria-pressed="'+(k===m)+'">'+invMon(m)+(m===cur?' · لايف':'')+'</button>'}).join('')+'</div></section>';
  return k===cur?invLive(I,bar):invOut(I,k,bar)}
 // الشهور اللي فاتت: المنصرف من المخزن بس (بيوم خروجه) — a = [خرج، قيمته، اتسلّم، قيمته بعد الخصم، رجع منه، لسه برة، وارد، تالف، رجع للمخزن]
@@ -289,7 +291,7 @@ function invOut(I,m,bar){var A=I.months[m]||[],L=I.items.map(function(x,j){var a
  var S=function(f){return L.reduce(function(a,x){return a+f(x)},0)},tO=S(function(x){return x.o}),tD=S(function(x){return x.d}),tR=S(function(x){return x.r}),tS=S(function(x){return x.s}),tB=S(function(x){return x.b}),tV=S(function(x){return x.dv});
  var h=head('المنصرف من المخزن — '+invMon(m),'كل اللي خرج من المخزن في الشهر ده بيوم خروجه، وإيه اللي اتسلّم منه ورجع ولسه برة.')+bar;
  h+=grid('ملخص المنصرف',[kpi('المنصرف (اتسلّم)',n(tD)+'<small>قطعة</small>','من '+n(tO)+' قطعة خرجت من المخزن'),kpi('قيمته بالسعر الأساسي',n(tB)+'<small>ج.م</small>','الكمية × سعر البيع الأساسي'),kpi('قيمته بعد الخصم',n(tV)+'<small>ج.م</small>','المبيعات الفعلية للقطع دي'),kpi('الخصومات',n(tB-tV)+'<small>ج.م</small>',pc(tB?(tB-tV)/tB:0)+' من القيمة الأساسية'),kpi('رجع ولسه برة',n(tR+tS)+'<small>قطعة</small>',n(tR)+' رجع و'+n(tS)+' لسه مع الشحن أو المندوب')]);
- h+='<section class="sec"><div class="sh"><h2>المنصرف لكل صنف</h2></div><div class="tw"><table class="t iv"><thead><tr><th scope="col" class="st pin">الصنف</th><th scope="col" class="e">خرج</th><th scope="col" class="e">رجع</th><th scope="col" class="e">لسه برة</th><th scope="col" class="e">اتسلّم</th><th scope="col" class="e">السعر</th><th scope="col" class="e">القيمة الأساسية</th><th scope="col" class="e">بعد الخصم</th><th scope="col" class="e">الخصم</th><th scope="col" style="width:14%">من القيمة</th></tr></thead><tbody>'
+ h+='<section class="sec"><div class="sh"><h2>المنصرف لكل صنف</h2></div><div class="tw"><table class="t io"><thead><tr><th scope="col" class="st pin">الصنف</th><th scope="col" class="e">خرج</th><th scope="col" class="e">رجع</th><th scope="col" class="e">لسه برة</th><th scope="col" class="e">اتسلّم</th><th scope="col" class="e">السعر</th><th scope="col" class="e">القيمة الأساسية</th><th scope="col" class="e">بعد الخصم</th><th scope="col" class="e">الخصم</th><th scope="col" style="width:14%">من القيمة</th></tr></thead><tbody>'
   +L.map(function(x,i){return '<tr><td class="b st pin"><span class="pn2"><span class="rk num">'+(i+1)+'</span>'+esc(x.n)+'</span></td><td class="e">'+n(x.o)+'</td><td class="e'+(x.r?'':' m')+'">'+n(x.r)+'</td><td class="e'+(x.s?'':' m')+'">'+n(x.s)+'</td><td class="e b">'+n(x.d)+'</td><td class="e">'+n(x.p)+'</td><td class="e b">'+n(x.b)+'</td><td class="e">'+n(x.dv)+'</td><td class="e">'+n(x.b-x.dv)+'</td><td>'+shbar(sd(x.b,tB))+'</td></tr>'}).join('')
   +'<tr class="tot"><td class="st pin">الإجمالي</td><td class="e">'+n(tO)+'</td><td class="e">'+n(tR)+'</td><td class="e">'+n(tS)+'</td><td class="e">'+n(tD)+'</td><td></td><td class="e">'+n(tB)+'</td><td class="e">'+n(tV)+'</td><td class="e">'+n(tB-tV)+'</td><td>'+pc(1)+'</td></tr></tbody></table></div>';
  h+='<p class="pgs" style="font-size:13px;margin:0">«خرج» = اللي طلع من المخزن مع شركة الشحن أو المندوب في الشهر ده · «اتسلّم» = المنصرف الفعلي · القيمة الأساسية = اتسلّم × سعر البيع الأساسي · بعد الخصم = نصيب كل صنف من إجمالي الطلب بعد الخصم (نفس المبيعات) · الخصم = الفرق بينهم.</p></section>';
@@ -483,12 +485,12 @@ function summary(){var r=row(D.fin,M),b=row(D.bd,M),C=D.cash||{};if(!r)return ''
  var sr=Number(r[7])||0;L.push(['var(--amber)','التوريدات <b>'+n(r[6])+'</b> ج'+(sr<0?'، أكتر من الصافي بـ'+n(-sr)+' ج، فده مستحق له.':sr>0?'، ولسه عليه يورّد '+n(sr)+' ج.':'، قد الصافي بالظبط.')]);
  if(ls||nx)L.push(['var(--indigo)',(ls?'آخر توريد من شركة الشحن <b>'+n(ls[1])+'</b> ج يوم '+dlab(ls[0])+'.':'')+(nx?' والتوريد الجاي '+n(nx[1])+' ج يوم '+dlab(nx[0])+'.':'')]);
  return '<h2 style="margin-bottom:8px">الخلاصة</h2><ul class="rsum">'+L.map(function(x){return '<li><span class="dm" style="color:'+x[0]+'"></span><span>'+x[1]+'</span></li>'}).join('')+'</ul>'}
-function report(secs,kind){var at=esc(D.at),ml=esc(mlab()||'كل الشهور'),h='';
+function report(secs,kind){var at=esc(D.at),ml=esc(secs.length===1&&secs[0]==='inv'&&D.inv&&D.inv.t?invMon(invK(D.inv)):(mlab()||'كل الشهور')),h='';
  secs.forEach(function(s,i){h+='<section class="rs">'+(i===0?'<div class="rcov"><div class="b"><span class="dm"></span>تراث</div><h1>'+(kind==='page'?'تقرير '+NAMES[s]:'تقرير الحسابات')+'</h1><p>'+ml+' · البيانات لحد <span class="num">'+at+'</span></p></div>'+(kind==='all'?summary():''):rhead(NAMES[s]))+'<main>'+render(s)+'</main><div class="rft"><span>اتعمل من صفحة حسابات تراث · <span class="num">'+at+'</span></span><span>'+NAMES[s]+'</span></div></section>'});
  return h}
 document.getElementById('dlgf').onsubmit=function(e){var kind=document.querySelector('input[name=kind]:checked').value,secs=kind==='page'?[P]:Array.prototype.map.call(document.querySelectorAll('input[name=s]:checked'),function(c){return c.value});
  if(!secs.length){e.preventDefault();return}var keepM=M;M=document.getElementById('dm').value;
- var rp=document.getElementById('rpt');rp.innerHTML=report(secs,kind);tint(rp);var t0=document.title;document.title=(kind==='page'?'تقرير '+NAMES[P]:'تقرير تراث')+' - '+(mlab()||'كل الشهور');M=keepM;
+ var rp=document.getElementById('rpt');rp.innerHTML=report(secs,kind);tint(rp);var t0=document.title;document.title=(kind==='page'?'تقرير '+NAMES[P]:'تقرير تراث')+' - '+(secs.length===1&&secs[0]==='inv'&&D.inv&&D.inv.t?invMon(invK(D.inv)):(mlab()||'كل الشهور'));M=keepM;
  setTimeout(function(){window.print();setTimeout(function(){document.title=t0;rp.innerHTML=''},500)},150)};
 var busy=0;function get(fresh){return fetch(API+'?k='+encodeURIComponent(TOK)+'&format=json'+(fresh?'&fresh=1':''),{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
 function pull(){if(busy)return;busy=1;get(1).then(function(d){busy=0;if(d&&d.fin){D=d;if(!dlg.open)draw()}}).catch(function(){busy=0})}
