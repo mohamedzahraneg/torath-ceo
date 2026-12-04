@@ -32,10 +32,11 @@
   }
   function msgBox(m) { if (!document.body) return; var b = box(); b.style.display = 'flex'; document.getElementById('__smsg').textContent = m; }
   var inited = false;
-  function signIn() {
-    if (!document.body) { document.addEventListener('DOMContentLoaded', signIn); return; }
+  function signIn(why) {
+    why = typeof why === 'string' ? why : '';
+    if (!document.body) { document.addEventListener('DOMContentLoaded', function () { signIn(why); }); return; }
     if (!API_RE.test(String(CFG.api || ''))) return msgBox('نسخة الاختبار لسه مش متوصلة بنقطة البيانات (config.js).');
-    msgBox(wantFresh ? 'أكّد دخولك بحساب جوجل قبل الحفظ' : 'ادخل بحساب جوجل المعتمد');
+    msgBox(why || (wantFresh ? 'أكّد دخولك بحساب جوجل قبل الحفظ' : 'ادخل بحساب جوجل المعتمد'));
     loadGis(function () {
       var GA = window.google && window.google.accounts && window.google.accounts.id; if (!GA) return msgBox('دخول جوجل مش متاح دلوقتي.');
       if (!inited) { inited = true; GA.initialize({ client_id: CFG.clientId, auto_select: true, ux_mode: 'popup', itp_support: true, use_fedcm_for_prompt: true, cancel_on_tap_outside: false,
@@ -48,7 +49,7 @@
   function wipe(msg) {
     tok = null; exp = 0; iat = 0;
     try { var GA = window.google && window.google.accounts; GA && GA.id && GA.id.disableAutoSelect(); } catch (x) {}
-    document.body.innerHTML = '<div dir="rtl" style="font:16px system-ui;padding:40px;color:#24235c">' + (msg || 'اتسجل خروجك.') + '</div>'; signIn();
+    document.body.innerHTML = '<div dir="rtl" style="font:16px system-ui;padding:40px;color:#24235c">' + (msg || 'اتسجل خروجك.') + '</div>'; signIn(msg ? msg + ' — ادخل بحساب تاني مسموح له.' : '');
   }
   // خروج: كمان بيلغي على الخادم كل توكنات المستخدم ده اللي اتعملت قبل اللحظة دي (على كل الأجهزة).
   function logout() {
@@ -89,6 +90,8 @@
       call(fn, a).then(function (d) {
         // من غير تبويبات CEO: البوابة الحالية بتفتح صفحة التسويق — نفس السلوك هنا
         if (fn === 'portalCeo' && d && d.__denied === 'no_tabs' && PAGE !== 'mos.html') { location.replace('mos.html' + location.search + location.hash); return; }
+        // 04/12: أي رفض نهائي (حساب مش في القائمة/موقوف/من غير هوية) = الصفحة تتمسح كلها ومايدخلش أصلاً — مش صفحة فاضية
+        if (!adm && d && d.__denied && d.__denied !== 'no_tabs') { wipe(DENY_AR[d.__denied] || 'مرفوض.'); return; }
         if (adm && d && d.__denied) { if (fn === 'aclGet') { wipe(DENY_AR[d.__denied] || 'مرفوض.'); return; } if (fail) fail(new Error(DENY_AR[d.__denied] || 'مرفوض.'), uo); return; }
         if (adm && d && (d.__fail || d.__err)) { if (fail) fail(new Error(d.__fail || 'الخادم مش متاح دلوقتي.'), uo); return; }
         if (ok) ok(d, uo);
