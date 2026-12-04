@@ -502,7 +502,7 @@ function tabs(){var ok=(D.__tabs||[]).slice();if(D.__role==='admin'&&!PV&&ok.ind
 function pull(){if(busy)return;busy=1;get(1).then(function(d){busy=0;if(gate(d)){D=d;tabs();if(!dlg.open)draw()}}).catch(function(e){busy=0;src(e&&e.__err)})}
 function bad(){document.getElementById('out').innerHTML='<p class="msg">الرابط ده مش صالح.</p>'}
 google.script.url.getLocation(function(l){var q=(l&&l.parameter)||{};PV=String(q.as||'');QP=String(q.p||'');get(0).then(function(d){if(gate(d)){D=d;tabs();draw()}setInterval(pull,30000)}).catch(function(e){src(e&&e.__err)})});
-</script><style>.mgk{cursor:pointer;transition:border-color .15s}.mgk:hover,.mgk:focus-visible{border-color:var(--primary);outline:none}.mgh{margin-bottom:16px}.mgr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 10px}.mgr>div{display:flex;flex-direction:column;gap:2px}.mgr b{font-family:var(--fd);font-size:22px;font-weight:600}.mgo{grid-column:1/-1;min-width:0;max-width:100%}.mgo .tw{overflow-x:auto;max-width:100%}.mgt{cursor:auto}@media (max-width:600px){.mgr{gap:8px}.mgr b{font-size:16px}}</style><script>
+</script><style>.mgk{cursor:pointer;transition:border-color .15s}.mgk:hover,.mgk:focus-visible{border-color:var(--primary);outline:none}.mgh{margin-bottom:16px}.mgr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 10px}.mgr>div{display:flex;flex-direction:column;gap:2px}.mgr b{font-family:var(--fd);font-size:22px;font-weight:600}.mgup{color:var(--teal);font-weight:600;font-size:13px}.mgdn{color:var(--red);font-weight:600;font-size:13px}.mge{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:8px 0}.mge>div{display:flex;flex-direction:column;gap:2px;min-width:0}.mge b{font-family:var(--fd);font-size:20px;font-weight:600}.mgw{grid-column:span 2}.mga{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.mga:last-child{border-bottom:0}.mgcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.mgcb{cursor:pointer;border:1px solid var(--line);font:inherit}.mgo{grid-column:1/-1;min-width:0;max-width:100%}.mgo .tw{overflow-x:auto;max-width:100%}.mgt{cursor:auto}@media (max-width:600px){.mgr{gap:8px}.mgr b{font-size:16px}.mgw{grid-column:auto}.mge{grid-template-columns:repeat(2,1fr)}.mge b{font-size:16px}}</style><script>
 // صفحة «الإدارة» (04/12، طلب المالك): بتجمع أرقام موجودة بالفعل في البيانات اللي الصفحات الحالية بتقراها — مفيش مصدر جديد ولا حساب موازي.
 // كل رقم هنا = نفس العمود اللي الصفحة الأصلية بتعرضه:
 //   fd (الحسابات يومي، نفس صف «الحسابات»): 5 الصافي بعد الـ20%، 6 التوريدات، 9 تسليمات شركة الشحن (عدد)، 11 رسوم شركة الشحن، 12 شحن المصنع
@@ -517,7 +517,7 @@ function mgAdd_(s, n) { var d = mgDate_(s); d.setDate(d.getDate() + n); return m
 function mgDays_(f, e) { return Math.round((mgDate_(e) - mgDate_(f)) / 864e5) + 1; }
 // الفترة اللي بنقارن بيها: النهارده↔امبارح، امبارح↔اللي قبله، آخر 7↔الـ7 اللي قبلهم، الشهر الحالي↔نفس الأيام من الشهر اللي فات، المخصصة↔نفس الطول قبلها
 function mgCmp_(k, f, e) {
-  if (k === 'm') { var d = mgDate_(f), pf = new Date(d.getFullYear(), d.getMonth() - 1, 1), last = new Date(d.getFullYear(), d.getMonth(), 0).getDate(), day = Math.min(mgDate_(e).getDate(), last);
+  if (k === 'm' || k === 'pm') { var d = mgDate_(f), pf = new Date(d.getFullYear(), d.getMonth() - 1, 1), last = new Date(d.getFullYear(), d.getMonth(), 0).getDate(), day = Math.min(mgDate_(e).getDate(), last);
     return [mgIso_(pf), mgIso_(new Date(pf.getFullYear(), pf.getMonth(), day))]; }
   var nd = mgDays_(f, e); return [mgAdd_(f, -nd), mgAdd_(f, -1)];
 }
@@ -598,17 +598,85 @@ function mgModel(D, k, f, e) {
     fd.forEach(function (x) { if (mgIn_(x, f, e)) ds[x[0]] = x; }); Object.keys(AU).forEach(function (d) { if (d >= f && d <= e) ds[d] = ds[d] || null; });
     Object.keys(ds).sort().reverse().forEach(function (d) { var x = ds[d] || [], g = function (i) { return Number(x[i]) || 0; };
       var a = dp && auto0 && d >= auto0 ? (AU[d] || 0) : null, r = { d: d, c: g(42), i: g(43), w: g(44), o: g(45) };
-      r.a = a; r.t = r.c + r.i + r.w + r.o + (a || 0); if (a === null) T2.part = true;
-      if (!(r.t > 0) && a !== null) return; // يوم مفيهوش توريد خالص
+      r.a = a; r.t = r.c + r.i + r.w + r.o + (a || 0); if (a === null && dp) T2.part = true;
+      if (!(r.t > 0)) return; // يوم مفيهوش توريد معروف (الجزء التلقائي قبل فترته بيتعلّم ناقص في الإجمالي بس)
       rows2.push(r); ['c', 'i', 'w', 'o', 't'].forEach(function (k) { T2[k] += r[k]; }); T2.a += a || 0; });
     out.cash = { rows: rows2, t: T2 }; }
   return out;
 }
-if (false) module.exports = { mgModel: mgModel, mgCmp_: mgCmp_, mgFinRange_: mgFinRange_, mgSum_: mgSum_, mgList_: mgList_ };
+
+// ===== باقي أقسام «الإدارة» (04/12 23:23، طلب المالك) — كله من نفس البيانات: cash/fd/days/inv (CEO) و core.budget/core.campaigns/core.tracking (Marketing OS)
+function mgSeries(D, f, e, g) { // الرسم: يوم/أسبوع (من السبت)/شهر — نفس تعريفات الكروت
+  var fd = D.fd, days = D.days; if (!Array.isArray(fd) || !Array.isArray(days)) return null;
+  var key = function (d) { if (g === 'm') return d.slice(0, 7); if (g === 'w') { var x = mgDate_(d); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return mgIso_(x); } return d; };
+  var B = {}, put = function (d, k, v) { if (d < f || d > e) return; var b = B[key(d)] || (B[key(d)] = { sales: 0, sup: 0, orders: 0, deliv: 0, ret: 0, can: 0 }); b[k] += Number(v) || 0; };
+  fd.forEach(function (x) { put(x[0], 'sales', x[5]); put(x[0], 'sup', x[6]); put(x[0], 'deliv', x[9]); });
+  days.forEach(function (x) { put(x[0], 'orders', x[2]); put(x[0], 'ret', x[7]); put(x[0], 'can', x[8]); });
+  return Object.keys(B).sort().map(function (k) { return Object.assign({ k: k }, B[k]); });
+}
+function mgMore(D, M, k, f, e, X, today) {
+  var out = {}, q = [X.qf, X.qe], fd = D.fd, days = D.days, C = D.cash;
+  // المستحقات — نفس حسبة «الفلوس فين دلوقتي»: المؤكد (في المحفظة ومتحدد له توريد + اتحصّل ولسه مانزلش) منفصل عن المتوقع (اتسلّم ولسه مش في الكشف + مع المندوب)
+  if (C) { var nx = C.next || [], dp = C.deps || [], w = C.wait || null, nf = C.notInFin || null, tr = C.transit || null, fc = 0, ff = 0;
+    dp.concat(nx).forEach(function (x) { fc += +x[3] || 0; ff += +x[4] || 0; }); var fr = fc ? ff / fc : null;
+    var nxt = nx.reduce(function (a, x) { return a + (Number(x[1]) || 0); }, 0);
+    out.dues = { sched: nxt, collected: w ? Number(w[1]) || 0 : null, notInFin: nf ? Number(nf[1]) || 0 : null, notInFinNet: nf && fr !== null ? Math.round((Number(nf[1]) || 0) * (1 - fr)) : null, transit: tr ? Number(tr[1]) || 0 : null, transitN: tr ? tr[0] : null,
+      late: nx.filter(function (x) { return x[0] < today; }).map(function (x) { return { d: x[0], v: Number(x[1]) || 0 }; }) };
+    out.dues.confirmed = w ? nxt + out.dues.collected : null; out.dues.expected = out.dues.notInFinNet; out.dues.total = out.dues.confirmed !== null && out.dues.expected !== null ? out.dues.confirmed + out.dues.expected : null;
+  } else out.dues = null;
+  // كفاءة التشغيل: نفس نسب «الحسابات» (مجموعة الطلبات بيوم الطلب: 19 الكل، 20 اتسلّم، 21 اتلغى، 22 مرتجع)
+  var R = function (a, b) { var t = mgSum_(fd, a, b, 19); if (t === null) return null; var g = function (i) { return mgSum_(fd, a, b, i); }; return { n: t, del: t ? g(20) / t : null, can: t ? g(21) / t : null, ret: t ? g(22) / t : null, open: t ? g(23) / t : null }; };
+  out.eff = { c: R(f, e), o: R(q[0], q[1]), conf: null, dur: null, late: null };
+  // متوسط تكلفة الشحن للطلب = رسوم الشحن ÷ الشحنات (fd 29، نفس «تكلفة الطلب الواحد» في الحسابات)
+  var sh = mgSum_(fd, f, e, 29); out.shipAvg = X.ship.tot.c !== null && sh ? X.ship.tot.c / sh : null;
+  // التسويق: صرف الفترة من «يومي» (ميتا أوتوماتيك)، والطلبات الحقيقية = الطلبات الجديدة من غير المكرر، والمستهدف 60–100 في اليوم
+  var nd = mgDays_(f, e), sp = mgSum_(days, f, e, 9), ord = X.orders.n.c;
+  out.mkt = { spend: sp, spendO: mgSum_(days, q[0], q[1], 9), orders: ord, perDay: ord === null ? null : ord / nd, target: ord === null ? null : ord / nd / 60, cpo: sp !== null && ord ? sp / ord : null };
+  var bud = M && M.core && Array.isArray(M.core.budget) ? M.core.budget : null, bv = function (kk) { var r = bud && bud.filter(function (x) { return x.k === kk; })[0]; return r ? Number(String(r.v).replace(/[^\d.]/g, '')) : null; };
+  out.mkt.cap = bv('Monthly Budget'); out.mkt.mtd = bv('Month-to-Date Spend'); out.mkt.left = bv('Remaining Budget');
+  var cp = M && M.core && Array.isArray(M.core.campaigns) ? M.core.campaigns : null;
+  if (cp) { var rg = 0, cf = 0, sc = 0; cp.forEach(function (c) { rg += Number(c.reg) || 0; cf += Number(c.conf) || 0; sc += Number(c.spend) || 0; }); out.mkt.attr = { reg: rg, conf: cf, spend: sc, cpr: rg ? sc / rg : null, cpc: cf ? sc / cf : null }; } else out.mkt.attr = null;
+  var tk = M && M.core && M.core.tracking && typeof M.core.tracking === 'object' ? M.core.tracking : null;
+  if (tk) { var all = 0, ok = 0; Object.keys(tk).forEach(function (kk) { all += Number(tk[kk]) || 0; if (/الصيغة الجديدة/.test(kk) && !/محتاجة/.test(kk)) ok += Number(tk[kk]) || 0; }); out.mkt.track = all ? ok / all : null; } else out.mkt.track = null;
+  // المنتجات: المخزون الحالي (المتاح) + نسبة المساهمة + أكتر مبيعاً + قرب يخلص (المتاح ≤ اللي اتصرف منه في آخر 7 أيام)
+  var I = D.inv, P = X.prods, AV = {}; if (I && I.items) I.items.forEach(function (x) { AV[x.n] = x.avail === null || x.avail === undefined ? null : Number(x.avail); });
+  var w7 = {}; if (Array.isArray(D.invd)) D.invd.forEach(function (x) { if (x[0] >= mgAdd_(today, -6) && x[0] <= today) w7[x[1]] = (w7[x[1]] || 0) + (Number(x[2]) || 0); });
+  if (P && P.rows) { var tn = P.t.net, top = P.rows.slice().sort(function (a, b) { return b.q - a.q; }).slice(0, 3).map(function (r) { return r.n; });
+    P.rows.forEach(function (r) { r.stock = r.n in AV ? AV[r.n] : null; r.share = tn ? r.net / tn : null; r.top = top.indexOf(r.n) >= 0; r.low = r.stock !== null && (r.stock <= 0 || (w7[r.n] && r.stock <= w7[r.n])); }); }
+  out.low = I && I.items ? I.items.filter(function (x) { return x.avail !== null && x.avail !== undefined && (x.avail <= 0 || (w7[x.n] && x.avail <= w7[x.n])); }).map(function (x) { return { n: x.n, a: x.avail, w: w7[x.n] || 0 }; }) : null;
+  // يحتاج انتباهك — تنبيهات من أرقام حقيقية بس، مترتبة بالأهمية (3 عالية، 2 متوسطة، 1 للمتابعة)
+  var A = [], add = function (lv, t, go) { A.push({ lv: lv, t: t, go: go }); };
+  (out.low || []).forEach(function (x) { add(x.a <= 0 ? 3 : 2, x.a <= 0 ? ('«' + x.n + '» خلص من المخزن' + (x.w ? ' واتصرف منه ' + x.w + ' في آخر 7 أيام' : '')) : ('«' + x.n + '» قرب يخلص: فاضل ' + x.a + ' واتصرف ' + x.w + ' في آخر 7 أيام'), 'inv'); });
+  if (out.dues && out.dues.late.length) add(3, 'توريد متأخر: ' + out.dues.late.length + ' توريد ميعاده عدّى ولسه مانزلش', 'bd');
+  var E = out.eff; if (E.c && E.o && E.c.del !== null && E.o.del !== null && E.c.n >= 10 && E.c.del < E.o.del - 0.05) add(2, 'نسبة التسليم نزلت من ' + Math.round(E.o.del * 100) + '% لـ' + Math.round(E.c.del * 100) + '%', 'fin');
+  if (E.c && E.o && E.c.n >= 10 && E.c.ret !== null && E.o.ret !== null && E.c.ret > E.o.ret + 0.03) add(2, 'نسبة المرتجع زادت لـ' + Math.round(E.c.ret * 100) + '% (كانت ' + Math.round(E.o.ret * 100) + '%)', 'fin');
+  if (E.c && E.o && E.c.n >= 10 && E.c.can !== null && E.o.can !== null && E.c.can > E.o.can + 0.05) add(2, 'نسبة الإلغاء زادت لـ' + Math.round(E.c.can * 100) + '% (كانت ' + Math.round(E.o.can * 100) + '%)', 'fin');
+  var cbad = mgSum_(fd, f, e, 38); if (cbad) add(2, 'فروق تحصيل محتاجة مراجعة: ' + Math.round(cbad).toLocaleString('en-US') + ' ج', 'fin');
+  if (out.mkt.cpo !== null && out.mkt.spendO !== null && X.orders.n.o) { var po = out.mkt.spendO / X.orders.n.o; if (out.mkt.cpo > po * 1.3) add(1, 'تكلفة الطلب من الإعلانات زادت لـ' + Math.round(out.mkt.cpo) + ' ج (كانت ' + Math.round(po) + ')', 'mk'); }
+  if (out.mkt.perDay !== null && (k === 't' ? false : out.mkt.perDay < 60)) add(1, 'متوسط الطلبات ' + out.mkt.perDay.toFixed(1) + ' في اليوم — أقل من المستهدف (60)', 'day');
+  var B = D.__build; if (B && B.stale) add(3, 'البيانات متأخرة' + (B.age !== null && B.age !== undefined ? ': آخر تحديث من ' + B.age + ' دقيقة' : ''), null);
+  A.sort(function (a, b) { return b.lv - a.lv; }); out.alerts = A;
+  // الملخص التنفيذي: جمل من الأرقام نفسها بس — مفيش سبب أو توصية من غير رقم وراها
+  var S = [], s = X.sales, fmt = function (v) { return Math.round(v).toLocaleString('en-US'); };
+  if (s.net !== null) S.push(['المبيعات', 'إجمالي المبيعات ' + fmt(s.net) + ' ج' + (s.dl && s.dl.p !== null ? ' (' + (s.dl.d >= 0 ? '+' : '−') + Math.abs(s.dl.p * 100).toFixed(0) + '% عن نفس الأيام الشهر اللي فات)' : '') + '.']);
+  if (s.state !== 'na') S.push(['التوريدات', s.state === 'under' ? 'لسه متبقي ' + fmt(-s.gap) + ' ج من المبيعات ماتورّدش (اتورّد ' + Math.round(s.ratio * 100) + '%).' : s.state === 'over' ? 'التوريد أكتر من المبيعات بـ' + fmt(s.gap) + ' ج.' : 'اتورّد بالكامل.']);
+  if (E.c && E.c.del !== null) S.push(['التشغيل', 'من ' + E.c.n + ' طلب في الفترة: اتسلّم ' + Math.round(E.c.del * 100) + '% واتلغى ' + Math.round(E.c.can * 100) + '% ورجع ' + Math.round(E.c.ret * 100) + '% ولسه مفتوح ' + Math.round(E.c.open * 100) + '%.']);
+  if (out.mkt.spend !== null) S.push(['التسويق', 'صرف الإعلانات ' + fmt(out.mkt.spend) + ' ج' + (out.mkt.cpo !== null ? '، بتكلفة ' + fmt(out.mkt.cpo) + ' ج للطلب' : '') + (out.mkt.perDay !== null ? '، ومتوسط ' + out.mkt.perDay.toFixed(1) + ' طلب في اليوم (المستهدف 60–100)' : '') + '.']);
+  if (P && P.rows && P.rows.length) S.push(['أفضل المنتجات', P.rows.filter(function (r) { return r.top; }).map(function (r) { return r.n; }).join('، ') + '.']);
+  if (out.low && out.low.length) S.push(['منتجات محتاجة متابعة', out.low.map(function (x) { return x.n + ' (فاضل ' + x.a + ')'; }).join('، ') + '.']);
+  if (A.length) S.push(['أهم المشكلات', A.slice(0, 3).map(function (a) { return a.t; }).join('؛ ') + '.']);
+  var pri = []; if (out.low && out.low.some(function (x) { return x.a <= 0; })) pri.push('توفير المنتجات اللي خلصت أو وقف الإعلان عليها'); if (out.dues && out.dues.late.length) pri.push('متابعة التوريد المتأخر'); if (s.state === 'under') pri.push('تحصيل المتبقي من التوريد'); if (cbad) pri.push('مراجعة فروق التحصيل');
+  if (pri.length) S.push(['أولويات النهارده', pri.join('، ') + '.']);
+  out.summary = S;
+  return out;
+}
+if (false) module.exports = { mgSeries: mgSeries, mgMore: mgMore, mgModel: mgModel, mgCmp_: mgCmp_, mgFinRange_: mgFinRange_, mgSum_: mgSum_, mgList_: mgList_ };
 
 // واجهة «الإدارة» — بتستخدم مكونات صفحة CEO نفسها (kpi/grid/pn/pbar/perBar) ومفيش أي حساب هنا غير العرض. الأرقام من mgModel.
-var MGP = 't', MGF = '', MGT = '', MGL = false;
-function mgRange() { return rng(MGP, MGF, MGT); }
+var MGP = 't', MGF = '', MGT = '', MGL = false, MGM = null, MGR = 0;
+function mgRange() { if (MGP === '30') { var t = iso(new Date()), d = new Date(); d.setDate(d.getDate() - 29); return [iso(d), t]; } return rng(MGP, MGF, MGT); }
+// بيانات Marketing OS: نفس نداء صفحة التسويق (portalMos) — مرة عند الفتح ومع التحديث اليدوي بس
+function mgMos() { try { google.script.run.withSuccessHandler(function (m) { if (m && !m.__denied && !m.__err) { MGM = m; if (P === 'mgmt' && D) draw(); } }).withFailureHandler(function () {}).portalMos(PV); } catch (x) {} }
 function mgV(v, u) { return v === null || v === undefined ? '<span class="sub" style="font-size:15px">مش متاح</span>' : n(v) + (u === '' ? '' : ' <small>' + (u || 'ج.م') + '</small>'); }
 // السهم: أخضر = تحسن. good=false معناه إن النزول هو التحسن (المرتجع، الملغي، المصاريف)
 function mgD(x, good, lab, money) {
@@ -624,57 +692,120 @@ function mgRcTable(L) {
     + L.map(function (o) { return '<tr><td class="b pin"><span class="num">' + esc(o.id) + '</span><div class="sub" style="font-size:12px">' + dlab(o.d) + '</div></td><td>' + esc(o.nm || '—') + '</td><td><span class="num">' + esc(o.ph || '—') + '</span></td><td class="st">' + esc(o.ad || '—') + '</td><td><span class="pill ' + (o.t === 'مرتجع' ? 'wn' : 'bad') + '"><span class="dm"></span>' + esc(o.t) + '</span></td><td>' + (BY[o.by] || '—') + '</td><td class="st">' + esc(o.p || '—') + '</td><td class="e b">' + n(o.v) + '</td><td class="st">' + esc(o.why || '—') + '</td></tr>'; }).join('') + '</tbody></table></div>';
 }
 function mgPage() {
-  var g = mgRange(), f = g[0], e = g[1], X = mgModel(D, MGP, f, e), S = X.sales;
-  var lab = { t: 'امبارح', y: 'اليوم اللي قبله', '7': 'الـ7 أيام اللي قبلها', m: 'نفس الأيام الشهر اللي فات', c: 'الفترة اللي قبلها' }[MGP];
+  if (!mgMos.d) { mgMos.d = 1; mgMos(); }
+  var g = mgRange(), f = g[0], e = g[1], X = mgModel(D, MGP, f, e), S = X.sales, Y = mgMore(D, MGM, MGP, f, e, X, iso(new Date()));
+  var lab = { t: 'امبارح', y: 'اليوم اللي قبله', '7': 'الـ7 أيام اللي قبلها', '30': 'الـ30 يوم اللي قبلها', m: 'نفس الأيام الشهر اللي فات', pm: 'الشهر اللي قبله', c: 'الفترة اللي قبلها' }[MGP];
   var title = function (a) { return MGP === 't' ? a + ' اليوم' : MGP === 'y' ? a + ' أمس' : a; };
-  var bar = perBar('mg', [['t', 'اليوم'], ['y', 'أمس'], ['7', 'آخر 7 أيام'], ['m', 'الشهر الحالي']], MGP, f, e);
-  var h = head('الإدارة', 'آخر تحديث للبيانات <span class="num">' + esc(X.at || '—') + '</span>') + bar;
-  // 1) الكارت الرئيسي
+  var bar = perBar('mg', [['t', 'اليوم'], ['y', 'أمس'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوم'], ['m', 'الشهر الحالي'], ['pm', 'الشهر السابق']], MGP, f, e);
+  var h = '<div class="sh" style="align-items:flex-end">' + head('الإدارة', 'آخر تحديث للبيانات <span class="num">' + esc(X.at || '—') + '</span>') + '<button type="button" class="btn sc mgr2 noprint" style="min-height:38px">' + (MGR > Date.now() ? 'اتحدّث' : 'تحديث') + '</button></div>' + bar;
+  // 1) إجمالي المبيعات والمورد والمتبقي
   var col = S.state === 'over' ? 'var(--teal)' : S.state === 'under' ? 'var(--red)' : S.state === 'eq' ? 'var(--teal)' : 'var(--grey)';
-  var pill = S.state === 'over' ? '<span class="pill ok"><span class="dm"></span>زيادة ' + n(S.gap) + ' ج</span>' : S.state === 'under' ? '<span class="pill bad"><span class="dm"></span>متبقي ' + n(-S.gap) + ' ج</span>' : S.state === 'eq' ? '<span class="pill ok"><span class="dm"></span>اتورّد بالكامل</span>' : '<span class="pill wn"><span class="dm"></span>مش متاح</span>';
+  var pill = S.state === 'over' ? '<span class="pill ok"><span class="dm"></span>زيادة ' + n(S.gap) + ' ج</span>' : S.state === 'under' ? '<span class="pill bad"><span class="dm"></span>متبقي ' + n(-S.gap) + ' ج</span>' : S.state === 'eq' ? '<span class="pill ok"><span class="dm"></span>تم التوريد بالكامل</span>' : '<span class="pill"><span class="dm"></span>مش متاح</span>';
   h += '<section class="pn mgk mgh" data-go="fin" role="button" tabindex="0" aria-label="إجمالي المبيعات — افتح التفاصيل"><div class="sh" style="align-items:flex-start"><div><h2 style="font-family:var(--fs);font-size:15px;color:var(--muted)">إجمالي المبيعات</h2><p class="big">' + mgV(S.net, '') + ' <small>ج.م</small></p>' + mgD(S, true, 'نفس الأيام الشهر اللي فات') + '<p class="pgs" style="font-size:12.5px;margin:2px 0 0">' + rlab(S.f, S.e) + '</p></div>' + pill + '</div>'
-    + '<div class="mgr"><div><span class="sub">المبلغ المورد</span><b>' + mgV(S.sup, '') + '</b></div><div><span class="sub">' + (S.state === 'over' ? 'الزيادة' : 'المتبقي') + '</span><b style="color:' + col + '">' + (S.gap === null ? mgV(null) : S.state === 'eq' ? 'اتورّد بالكامل' : n(Math.abs(S.gap))) + '</b></div><div><span class="sub">نسبة التوريد</span><b>' + (S.ratio === null ? mgV(null) : pc(S.ratio)) + '</b></div></div>'
+    + '<div class="mgr"><div><span class="sub">المبلغ المورد</span><b>' + mgV(S.sup, '') + '</b></div><div><span class="sub">' + (S.state === 'over' ? 'الزيادة' : 'المتبقي') + '</span><b style="color:' + col + '">' + (S.gap === null ? mgV(null) : S.state === 'eq' ? 'تم التوريد بالكامل' : n(Math.abs(S.gap))) + '</b></div><div><span class="sub">نسبة التوريد</span><b>' + (S.ratio === null ? mgV(null) : pc(S.ratio)) + '</b></div></div>'
     + pbar(S.ratio === null ? 0 : Math.min(S.ratio, 1), col, 'نسبة التوريد') + '</section>';
-  // 2–7) الكروت
+  // 2) الطلبات والتسليمات والمرتجع والملغي
   var O = X.orders, V = X.deliv, R = X.ret, C = X.can, N = X.supNext, P = X.ship;
-  var items = [
+  h += grid('الطلبات والتسليمات', [
     mgCard('day', title('طلبات'), mgV(O.n.c, 'طلب'), 'قيمتها ' + mgV(O.v.c), mgD(O.n, true, lab) + mgD(O.v, true, lab, 1)),
     mgCard('bd', title('تسليمات'), mgV(V.n.c, 'طلب'), 'قيمتها ' + mgV(V.v.c), mgD(V.n, true, lab) + mgD(V.v, true, lab, 1)),
     mgCard('day', 'المرتجع والملغي', mgV(X.rc.n.c, 'طلب'), 'قيمتهم ' + mgV(X.rc.v.c) + '<br>مرتجع ' + mgV(R.n.c, '') + ' · ملغي ' + mgV(C.n.c, '') + (X.rc.by && (X.rc.by.co || X.rc.by.cr) ? '<br>' + [X.rc.by.co ? 'شركة الشحن ' + n(X.rc.by.co) : '', X.rc.by.cr ? 'مندوب ' + n(X.rc.by.cr) : ''].filter(Boolean).join(' · ') : ''), mgD(X.rc.n, false, lab) + mgD(X.rc.v, false, lab, 1)
-      + (X.rc.L && X.rc.L.length ? '<button type="button" class="btn sc mgl" aria-expanded="' + MGL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(X.rc.L.length) + ')</button>' : '') + '<!--rc-->'),
-    mgCard('bd', 'التوريد القادم', N ? mgV(N.amt) : mgV(null), N ? (N.date ? dlab(N.date) : 'لسه متحددش') + (N.prev !== null ? ' · السابق ' + n(N.prev) + ' ج' + (N.prevDate ? ' (' + dlab(N.prevDate) + ')' : '') : '') : '', N && N.dl ? mgD({ dl: N.dl }, true, 'التوريد السابق', 1) : ''),
-    mgCard('fin', 'رسوم الشحن', mgV(P.tot.c), '', mgD(P.tot, false, lab, 1))
-  ];
-  h += grid('المؤشرات', items).replace('<!--rc--></div>', '</div>' + (MGL && X.rc.L && X.rc.L.length ? '<div class="mgo">' + mgRcTable(X.rc.L) + '</div>' : ''));
-    + X.rc.L.map(function (o) { return '<tr><td class="b pin"><span class="num">' + esc(o.id) + '</span></td><td>' + dlab(o.d) + '</td><td><span class="pill ' + (o.t === 'مرتجع' ? 'wn' : 'bad') + '"><span class="dm"></span>' + esc(o.t) + '</span></td><td class="st">' + esc(o.p || '—') + '</td><td class="e b">' + n(o.v) + '</td><td>' + esc(o.why || '—') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
-  // 9) التوريدات النقدية
-  var K = X.cash; h += '<section class="sec mgk" data-go="fin" role="button" tabindex="0" aria-label="التوريدات النقدية — افتح التفاصيل"><div class="sh"><h2>التوريدات النقدية</h2>' + (K && K.rows.length ? '<span class="sub">' + n(K.rows.length) + ' يوم</span>' : '') + '</div>';
-  if (!K) h += '<p class="msg">التوريدات مش متاحة دلوقتي.</p>';
-  else if (!K.rows.length) h += '<p class="msg">مفيش توريدات في الفترة دي.</p>';
-  else { var cl = [['c', 'كاش'], ['i', 'انستا باي'], ['w', 'محفظة'], ['a', 'تحويل للحساب'], ['o', 'تاني']].filter(function (c) { return c[0] === 'a' ? K.t.a > 0 || K.t.part : K.t[c[0]] > 0; });
-    h += '<div class="tw cd"><table class="t"><thead><tr><th scope="col">اليوم</th>' + cl.map(function (c) { return '<th scope="col" class="e">' + c[1] + '</th>'; }).join('') + '<th scope="col" class="e">الإجمالي</th></tr></thead><tbody>'
-      + K.rows.map(function (r) { return '<tr><td class="b">' + dlab(r.d) + '</td>' + cl.map(function (c) { var v = r[c[0]]; return '<td class="e' + (v ? '' : ' m') + '">' + (v === null ? '—' : n(v)) + '</td>'; }).join('') + '<td class="e b">' + n(r.t) + (r.a === null ? ' <span class="sub">*</span>' : '') + '</td></tr>'; }).join('')
-      + '<tr class="tot"><td>الإجمالي</td>' + cl.map(function (c) { return '<td class="e">' + n(K.t[c[0]]) + '</td>'; }).join('') + '<td class="e">' + n(K.t.t) + (K.t.part ? ' <span class="sub">*</span>' : '') + '</td></tr></tbody></table></div>'
-      + (K.t.part ? '<p class="pgs" style="font-size:12.5px;margin:0">* أيام ناقص فيها جزء من التوريد.</p>' : ''); }
-  h += '</section>';
-  // 8) المنصرف من المنتجات
-  var Q = X.prods; h += '<section class="sec mgk" data-go="inv" role="button" tabindex="0" aria-label="المنصرف من المنتجات — افتح المخزن"><div class="sh"><h2>المنصرف من المنتجات</h2>' + '<span class="sub">' + (Q.m ? invMon(Q.m) : rlab(f, e)) + '</span>' + '</div>';
-  if (Q.na === 'monthly') h += '<p class="msg">التفصيل بالمنتج بيتعرض بالشهر. اختار «الشهر الحالي».</p>';
-  else if (Q.na) h += '<p class="msg">بيانات المنصرف مش متاحة دلوقتي.</p>';
-  else if (!Q.rows.length) h += '<p class="msg">مفيش منصرف في الفترة دي.</p>';
-  else h += '<div class="tw cd"><table class="t"><thead><tr><th scope="col" class="st">المنتج</th><th scope="col" class="e">الكمية المنصرفة</th><th scope="col" class="e">قيمة الوحدة</th><th scope="col" class="e">إجمالي القيمة</th><th scope="col" class="e">قيمة الخصم</th><th scope="col" class="e">الصافي بعد الخصم</th></tr></thead><tbody>'
-    + Q.rows.map(function (r) { return '<tr><td class="b st">' + esc(r.n) + '</td><td class="e">' + n(r.q) + '</td><td class="e">' + mgV(r.p, '') + '</td><td class="e b">' + mgV(r.base, '') + '</td><td class="e">' + mgV(r.disc, '') + '</td><td class="e b">' + n(r.net) + '</td></tr>'; }).join('')
-    + '<tr class="tot"><td>الإجمالي</td><td class="e">' + n(Q.t.q) + '</td><td></td><td class="e">' + n(Q.t.base) + '</td><td class="e">' + n(Q.t.disc) + '</td><td class="e">' + n(Q.t.net) + '</td></tr></tbody></table></div>'
-    + (Q.t.miss ? alert('wn', n(Q.t.miss) + ' صنف سعره مش متسجل، فمش داخل في إجمالي القيمة والخصم.') : '');
-  return h + '</section>';
+      + (X.rc.L && X.rc.L.length ? '<button type="button" class="btn sc mgl" aria-expanded="' + MGL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(X.rc.L.length) + ')</button>' : '') + '<!--rc-->')
+  ]).replace('<!--rc--></div>', '</div>' + (MGL && X.rc.L && X.rc.L.length ? '<div class="mgo">' + mgRcTable(X.rc.L) + '</div>' : ''));
+  // 3) التوريدات والمستحقات
+  var U = Y.dues;
+  h += grid('التوريدات والمستحقات', [
+    mgCard('bd', 'التوريد القادم', N ? mgV(N.amt) : mgV(null), N ? (N.date ? dlab(N.date) : 'لسه متحددش') + (N.prev !== null ? '<br>السابق ' + n(N.prev) + ' ج' + (N.prevDate ? ' · ' + dlab(N.prevDate) : '') : '') : '', N && N.dl ? mgD({ dl: N.dl }, true, 'التوريد السابق', 1) : ''),
+    mgCard('bd', 'المستحقات المؤكدة', U ? mgV(U.confirmed) : mgV(null), U ? 'متحدد لها توريد ' + n(U.sched) + ' ج<br>اتحصّلت ولسه مانزلتش ' + mgV(U.collected) : '', U && U.late.length ? '<p class="d dn"><span class="dm"></span>' + n(U.late.length) + ' توريد متأخر · ' + n(U.late.reduce(function (a, x) { return a + x.v; }, 0)) + ' ج</p>' : ''),
+    mgCard('bd', 'تحصيلات متوقعة', U ? mgV(U.expected) : mgV(null), U ? 'اتسلّمت ولسه مااتوردتش' + (U.transit !== null ? '<br>قيد الشحن ' + n(U.transit) + ' ج (' + n(U.transitN) + ' شحنة) — مش داخلة في الرقم لحد ما تتسلّم' : '') : ''),
+    mgCard('bd', 'إجمالي المتوقع تحصيله', U ? mgV(U.total) : mgV(null), 'المؤكد + المتوقع', '')
+  ]);
+  h += mgCashTable(X.cash);
+  // 4) رسوم الشحن  5) كفاءة التشغيل
+  var E = Y.eff, pr = function (c, o, good) { if (c === null || c === undefined) return '<b>مش متاح</b>'; var d = o === null || o === undefined ? null : (c - o) * 100, up = d !== null && d > 0, ok = up === (good !== false); return '<b>' + pc(c) + '</b>' + (d === null || Math.abs(d) < 0.05 ? '' : ' <span class="' + (ok ? 'mgup' : 'mgdn') + '">' + (up ? '▲' : '▼') + Math.abs(d).toFixed(1) + '</span>'); };
+  h += grid('الشحن والتشغيل', [
+    mgCard('fin', 'رسوم الشحن', mgV(P.tot.c), 'متوسط للطلب ' + (Y.shipAvg === null ? 'مش متاح' : n(Y.shipAvg) + ' ج'), mgD(P.tot, false, lab, 1)),
+    '<div class="k mgk mgw" data-go="fin" role="button" tabindex="0" aria-label="كفاءة التشغيل — افتح التفاصيل"><p class="kl">كفاءة التشغيل' + (E.c ? ' · ' + n(E.c.n) + ' طلب' : '') + '</p><div class="mge">'
+      + '<div><span class="sub">نسبة التسليم</span>' + pr(E.c && E.c.del, E.o && E.o.del, true) + '</div><div><span class="sub">نسبة المرتجع</span>' + pr(E.c && E.c.ret, E.o && E.o.ret, false) + '</div><div><span class="sub">نسبة الإلغاء</span>' + pr(E.c && E.c.can, E.o && E.o.can, false) + '</div>'
+      + '<div><span class="sub">لسه مفتوح</span>' + pr(E.c && E.c.open, null) + '</div><div><span class="sub">الطلبات المؤكدة</span><b>مش متاح</b></div><div><span class="sub">متوسط مدة التسليم</span><b>مش متاح</b></div><div><span class="sub">الطلبات المتأخرة</span><b>مش متاح</b></div></div></div>'
+  ]);
+  // 6) التسويق والمستهدف
+  var K = Y.mkt, tg = K.target === null ? null : Math.min(K.target, 100 / 60);
+  h += '<section class="pn mgk" data-go="mk" role="button" tabindex="0" aria-label="أداء التسويق — افتح المسوقين"><div class="sh"><h2>التسويق وتحقيق المستهدف</h2><span class="sub">المستهدف 60–100 طلب في اليوم</span></div>'
+    + '<div class="mge"><div><span class="sub">صرف الإعلانات</span><b>' + mgV(K.spend) + '</b>' + mgD({ dl: K.spend === null || K.spendO === null ? null : { d: K.spend - K.spendO, p: K.spendO ? (K.spend - K.spendO) / K.spendO : null } }, false, lab, 1) + '</div>'
+    + '<div><span class="sub">الطلبات الحقيقية</span><b>' + mgV(K.orders, 'طلب') + '</b><span class="sub">' + (K.perDay === null ? '' : K.perDay.toFixed(1) + ' في اليوم') + '</span></div>'
+    + '<div><span class="sub">تكلفة الطلب الحقيقي</span><b>' + (K.cpo === null ? 'مش متاح' : n(K.cpo) + ' ج') + '</b></div>'
+    + '<div><span class="sub">الصرف من أول الشهر</span><b>' + mgV(K.mtd) + '</b><span class="sub">' + (K.left === null ? '' : 'متبقي ' + n(K.left) + ' من ' + n(K.cap)) + '</span></div>'
+    + '<div><span class="sub">منسوب للإعلانات (الشهر)</span><b>' + (K.attr ? n(K.attr.reg) + ' / ' + n(K.attr.conf) : 'مش متاح') + '</b><span class="sub">حقيقي / مؤكد</span></div>'
+    + '<div><span class="sub">تكلفة المنسوب</span><b>' + (K.attr && K.attr.cpr !== null ? n(K.attr.cpr) + ' / ' + (K.attr.cpc === null ? '—' : n(K.attr.cpc)) : 'مش متاح') + '</b><span class="sub">حقيقي / مؤكد</span></div>'
+    + '<div><span class="sub">جودة التتبع</span><b>' + (K.track === null ? 'مش متاح' : pc(K.track)) + '</b><span class="sub">إعلانات بالرابط الصح</span></div>'
+    + '<div><span class="sub">الإسناد المؤكد / المحتمل / المجهول</span><b>مش متاح</b></div></div>'
+    + '<div><div class="pbl"><span>تحقيق المستهدف اليومي</span><span>' + (K.target === null ? 'مش متاح' : pc(K.target)) + '</span></div>' + pbar(tg === null ? 0 : tg / (100 / 60), K.target === null ? 'var(--grey)' : K.target >= 1 ? 'var(--teal)' : K.target >= 0.7 ? 'var(--amber)' : 'var(--red)', 'تحقيق المستهدف') + '</div></section>';
+  // 7) الرسم البياني
+  h += mgChart(f, e);
+  // 8) المنتجات
+  h += mgProds(X.prods, f, e);
+  // 9) يحتاج انتباهك
+  h += '<section class="pn"><div class="sh"><h2>يحتاج انتباهك</h2><span class="sub">' + n(Y.alerts.length) + '</span></div>' + (Y.alerts.length ? Y.alerts.map(function (a) { return '<div class="mga' + (a.go ? ' mgk' : '') + '"' + (a.go ? ' data-go="' + a.go + '" role="button" tabindex="0"' : '') + '><span class="pill ' + (a.lv === 3 ? 'bad' : a.lv === 2 ? 'wn' : '') + '"><span class="dm"></span>' + (a.lv === 3 ? 'عاجل' : a.lv === 2 ? 'مهم' : 'متابعة') + '</span><span>' + esc(a.t) + '</span></div>'; }).join('') : '<p class="msg">مفيش حاجة محتاجة انتباهك دلوقتي.</p>') + '</section>';
+  // 10) الملخص التنفيذي
+  h += '<section class="pn"><div class="sh"><h2>الملخص التنفيذي</h2><span class="sub">' + rlab(f, e) + '</span></div>' + (Y.summary.length ? Y.summary.map(function (x) { return '<div class="row2" style="align-items:flex-start;gap:12px"><b style="white-space:nowrap">' + x[0] + '</b><span style="text-align:start;flex:1">' + esc(x[1]) + '</span></div>'; }).join('') : '<p class="msg">البيانات مش كفاية للملخص.</p>') + '</section>';
+  return h;
+}
+function mgCashTable(K) {
+  var h = '<section class="sec mgk" data-go="fin" role="button" tabindex="0" aria-label="التوريدات النقدية — افتح التفاصيل"><div class="sh"><h2>التوريدات النقدية</h2>' + (K && K.rows.length ? '<span class="sub">' + n(K.rows.length) + ' يوم</span>' : '') + '</div>';
+  if (!K) return h + '<p class="msg">التوريدات مش متاحة دلوقتي.</p></section>';
+  if (!K.rows.length) return h + '<p class="msg">مفيش توريدات في الفترة دي.</p></section>';
+  var cl = [['c', 'كاش'], ['i', 'انستا باي'], ['w', 'محفظة'], ['a', 'تحويل للحساب'], ['o', 'تاني']].filter(function (c) { return c[0] === 'a' ? K.t.a > 0 || K.t.part : K.t[c[0]] > 0; });
+  return h + '<div class="tw cd"><table class="t"><thead><tr><th scope="col">اليوم</th>' + cl.map(function (c) { return '<th scope="col" class="e">' + c[1] + '</th>'; }).join('') + '<th scope="col" class="e">الإجمالي</th></tr></thead><tbody>'
+    + K.rows.map(function (r) { return '<tr><td class="b">' + dlab(r.d) + '</td>' + cl.map(function (c) { var v = r[c[0]]; return '<td class="e' + (v ? '' : ' m') + '">' + (v === null ? '—' : n(v)) + '</td>'; }).join('') + '<td class="e b">' + n(r.t) + (r.a === null ? ' <span class="sub">*</span>' : '') + '</td></tr>'; }).join('')
+    + '<tr class="tot"><td>الإجمالي</td>' + cl.map(function (c) { return '<td class="e">' + n(K.t[c[0]]) + '</td>'; }).join('') + '<td class="e">' + n(K.t.t) + (K.t.part ? ' <span class="sub">*</span>' : '') + '</td></tr></tbody></table></div>'
+    + (K.t.part ? '<p class="pgs" style="font-size:12.5px;margin:0">* أيام ناقص فيها جزء من التوريد.</p>' : '') + '</section>';
+}
+var MGC = { g: 'd', on: { sales: 1, sup: 1, orders: 1 } }, MGCL = [['sales', 'المبيعات', 'var(--primary)', 1], ['sup', 'التوريدات', 'var(--teal)', 1], ['orders', 'الطلبات', 'var(--mark-gold)', 0], ['deliv', 'التسليمات', '#5b8def', 0], ['ret', 'المرتجعات', 'var(--amber)', 0], ['can', 'الملغي', 'var(--red)', 0]];
+function mgChart(f, e) {
+  var A = mgSeries(D, f, e, MGC.g), h = '<section class="pn"><div class="sh"><h2>الأداء</h2><div class="seg mgcg noprint" role="group" aria-label="العرض">' + [['d', 'يومي'], ['w', 'أسبوعي'], ['m', 'شهري']].map(function (x) { return '<button type="button" data-g="' + x[0] + '" aria-pressed="' + (MGC.g === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>'
+    + '<div class="mgcs noprint">' + MGCL.map(function (x) { return '<button type="button" class="pill mgcb" data-s="' + x[0] + '" aria-pressed="' + !!MGC.on[x[0]] + '" style="' + (MGC.on[x[0]] ? 'background:' + x[2] + ';color:#fff' : '') + '"><span class="dm" style="color:' + (MGC.on[x[0]] ? '#fff' : x[2]) + '"></span>' + x[1] + '</button>'; }).join('') + '</div>';
+  if (!A) return h + '<p class="msg">البيانات مش متاحة.</p></section>';
+  if (A.length < 2) return h + '<p class="msg">اختار فترة أطول علشان الرسم يبان (يومين على الأقل).</p></section>';
+  var W = 1000, H = 260, L = 56, Rr = 56, T = 14, Bm = 30, on = MGCL.filter(function (x) { return MGC.on[x[0]]; });
+  var mx = function (m) { var v = 0; on.filter(function (x) { return x[3] === m; }).forEach(function (x) { A.forEach(function (a) { v = Math.max(v, a[x[0]]); }); }); return v || 1; }, M1 = mx(1), M0 = mx(0);
+  var X = function (i) { return L + (W - L - Rr) * (A.length === 1 ? 0.5 : i / (A.length - 1)); }, Yv = function (v, m) { return T + (H - T - Bm) * (1 - v / (m ? M1 : M0)); };
+  var lab = function (k) { return MGC.g === 'm' ? invMon(k) : dlab(k).replace(/^\S+ /, ''); };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="mgsv" role="img" aria-label="رسم الأداء" style="width:100%;height:auto;direction:ltr">';
+  [0, 0.5, 1].forEach(function (t) { var y = T + (H - T - Bm) * (1 - t); s += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)"/>' + (on.some(function (x) { return x[3]; }) ? '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="var(--muted)">' + Math.round(M1 * t).toLocaleString('en-US') + '</text>' : '') + (on.some(function (x) { return !x[3]; }) ? '<text x="' + (W - Rr + 6) + '" y="' + (y + 4) + '" font-size="11" fill="var(--muted)">' + Math.round(M0 * t) + '</text>' : ''); });
+  var step = Math.max(1, Math.ceil(A.length / 10)); A.forEach(function (a, i) { if (i % step === 0 || i === A.length - 1) s += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--muted)">' + esc(lab(a.k)) + '</text>'; });
+  on.forEach(function (x) { s += '<polyline fill="none" stroke="' + x[2] + '" stroke-width="2.5" stroke-linejoin="round" points="' + A.map(function (a, i) { return X(i).toFixed(1) + ',' + Yv(a[x[0]], x[3]).toFixed(1); }).join(' ') + '"/>' + A.map(function (a, i) { return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Yv(a[x[0]], x[3]).toFixed(1) + '" r="3.5" fill="' + x[2] + '"><title>' + esc(lab(a.k)) + ' — ' + x[1] + ': ' + Math.round(a[x[0]]).toLocaleString('en-US') + '</title></circle>'; }).join(''); });
+  return h + '<div class="tw" style="padding:0">' + s + '</svg></div><p class="pgs" style="font-size:12.5px;margin:0">الفلوس على الشمال، والأعداد على اليمين. اضغط على أي نقطة تشوف رقمها.</p></section>';
+}
+var MGS = 'v';
+function mgProds(Q, f, e) {
+  var h = '<section class="sec"><div class="sh"><h2>المنصرف وأداء المنتجات</h2><span class="sub">' + (Q.m ? invMon(Q.m) : rlab(f, e)) + '</span></div>';
+  if (Q.na === 'monthly') return h + '<p class="msg">التفصيل بالمنتج بيتعرض بالشهر. اختار «الشهر الحالي».</p></section>';
+  if (Q.na) return h + '<p class="msg">بيانات المنصرف مش متاحة دلوقتي.</p></section>';
+  if (!Q.rows.length) return h + '<p class="msg">مفيش منصرف في الفترة دي.</p></section>';
+  var R = Q.rows.slice().sort(function (a, b) { return MGS === 'q' ? b.q - a.q : MGS === 's' ? (a.stock === null ? 1e9 : a.stock) - (b.stock === null ? 1e9 : b.stock) : (b.net - a.net); });
+  h += '<div class="seg mgps noprint" role="group" aria-label="الترتيب" style="margin-bottom:8px">' + [['v', 'بالقيمة'], ['q', 'بالكمية'], ['s', 'بالمخزون']].map(function (x) { return '<button type="button" data-o="' + x[0] + '" aria-pressed="' + (MGS === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  return h + '<div class="tw cd"><table class="t"><thead><tr><th scope="col" class="st">المنتج</th><th scope="col" class="e">الكمية المنصرفة</th><th scope="col" class="e">قيمة الوحدة</th><th scope="col" class="e">إجمالي القيمة</th><th scope="col" class="e">قيمة الخصم</th><th scope="col" class="e">الصافي</th><th scope="col" class="e">المخزون الحالي</th><th scope="col" style="width:14%">من المبيعات</th></tr></thead><tbody>'
+    + R.map(function (r) { return '<tr><td class="b st">' + esc(r.n) + (r.top ? ' <span class="pill ok">الأكتر مبيعاً</span>' : '') + (r.low ? ' <span class="pill bad">' + (r.stock <= 0 ? 'خلص' : 'قرب يخلص') + '</span>' : '') + '</td><td class="e">' + n(r.q) + '</td><td class="e">' + mgV(r.p, '') + '</td><td class="e b">' + mgV(r.base, '') + '</td><td class="e">' + mgV(r.disc, '') + '</td><td class="e b">' + n(r.net) + '</td><td class="e">' + (r.stock === null || r.stock === undefined ? '—' : n(r.stock)) + '</td><td>' + (r.share === null || r.share === undefined ? '—' : shbar(r.share)) + '</td></tr>'; }).join('')
+    + '<tr class="tot"><td>الإجمالي</td><td class="e">' + n(Q.t.q) + '</td><td></td><td class="e">' + n(Q.t.base) + '</td><td class="e">' + n(Q.t.disc) + '</td><td class="e">' + n(Q.t.net) + '</td><td></td><td>' + pc(1) + '</td></tr></tbody></table></div>'
+    + (Q.t.miss ? alert('wn', n(Q.t.miss) + ' صنف سعره مش متسجل، فمش داخل في إجمالي القيمة والخصم.') : '') + '</section>';
 }
 // الضغط على أي كارت بيفتح الصفحة المرتبطة بنفس الفترة
 function mgGo(t) {
-  if (t === 'fin') { FP = MGP === '7' ? 'c' : MGP; if (FP === 'c') { var g = mgRange(); FF = g[0]; FT = g[1]; } }
+  if (t === 'fin') { FP = MGP === 't' || MGP === 'y' || MGP === 'm' ? MGP : 'c'; if (FP === 'c') { var g = mgRange(); FF = g[0]; FT = g[1]; } }
+  if (t === 'mk') { MKP = MGP === '30' || MGP === 'pm' || MGP === 'c' ? 'c' : MGP; if (MKP === 'c') { var g2 = mgRange(); MKF = g2[0]; MKT = g2[1]; } }
   P = t; Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function (x) { if (x.getAttribute('data-p') === P) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   draw(); window.scrollTo(0, 0);
 }
-document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#out .mgl'); if (b && P === 'mgmt') { MGL = !MGL; var y = window.scrollY; draw(); window.scrollTo(0, y); return; } if (ev.target.closest('#out .mgt')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') mgGo(c.getAttribute('data-go')); });
+// أزرار الرسم والترتيب جوه .seg — بنمسكها في مرحلة الالتقاط قبل معالج .seg العام بتاع الصفحة (اللي بيغيّر PM)
+document.addEventListener('click', function (ev) { if (!ev.target.closest || P !== 'mgmt') return; var y = window.scrollY, hit = function () { ev.stopPropagation(); ev.preventDefault(); draw(); window.scrollTo(0, y); };
+  var gq = ev.target.closest('#out .mgcg button'); if (gq) { MGC.g = gq.getAttribute('data-g'); return hit(); }
+  var oq = ev.target.closest('#out .mgps button'); if (oq) { MGS = oq.getAttribute('data-o'); return hit(); } }, true);
+document.addEventListener('click', function (ev) { if (!ev.target.closest || P !== 'mgmt') return; var y = window.scrollY;
+  var sq = ev.target.closest('#out .mgcb'); if (sq) { var k = sq.getAttribute('data-s'); if (MGC.on[k]) delete MGC.on[k]; else MGC.on[k] = 1; draw(); window.scrollTo(0, y); return; }
+  var rq = ev.target.closest('#out .mgr2'); if (rq) { if (MGR > Date.now()) return; MGR = Date.now() + 60000; pull(); mgMos(); return; } // تحديث يدوي: مرة كل دقيقة بالكتير
+  if (ev.target.closest('#out .mgsv, #out .mgcs')) return;
+  var b = ev.target.closest && ev.target.closest('#out .mgl'); if (b && P === 'mgmt') { MGL = !MGL; var y = window.scrollY; draw(); window.scrollTo(0, y); return; } if (ev.target.closest('#out .mgt')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') mgGo(c.getAttribute('data-go')); });
 document.addEventListener('keydown', function (ev) { if (ev.key !== 'Enter' && ev.key !== ' ') return; if (ev.target.closest && ev.target.closest('.mgl')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') { ev.preventDefault(); mgGo(c.getAttribute('data-go')); } });
 
 </script>
