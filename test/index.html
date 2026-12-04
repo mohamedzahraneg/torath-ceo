@@ -528,8 +528,8 @@ function mgCovered_(rows, f, e) { return Array.isArray(rows) && f >= MG.START &&
 function mgSum_(rows, f, e, i) { if (!mgCovered_(rows, f, e)) return null; var s = 0; rows.forEach(function (x) { if (mgIn_(x, f, e)) s += Number(x[i]) || 0; }); return s; }
 function mgList_(rows, f, e, i) { // عدد وقيمة من قوايم يومي (رقم ¦ النوع ¦ المنتج ¦ السعر ¦ ...)
   if (!mgCovered_(rows, f, e)) return null; var n = 0, v = 0;
-  rows.forEach(function (x) { if (!mgIn_(x, f, e)) return; String(x[i] || '').split(' ؛ ').filter(Boolean).forEach(function (s) { var p = s.split('¦'); if (p.length >= 7) { n++; v += Number(p[3]) || 0; } }); });
-  return { n: n, v: v };
+  var L = []; rows.forEach(function (x) { if (!mgIn_(x, f, e)) return; String(x[i] || '').split(' ؛ ').filter(Boolean).forEach(function (s) { var p = s.split('¦'); if (p.length >= 7) { n++; v += Number(p[3]) || 0; L.push({ d: x[0], id: p[0], t: p[1], p: p[2], v: Number(p[3]) || 0, why: p[6] }); } }); });
+  return { n: n, v: v, L: L };
 }
 function mgDelta_(c, o) { if (c === null || o === null || c === undefined || o === undefined) return null; return { d: c - o, p: o ? (c - o) / Math.abs(o) : null }; }
 function mgPair_(fn, r, q) { var c = fn(r[0], r[1]), o = fn(q[0], q[1]); return { c: c, o: o, dl: mgDelta_(c, o) }; }
@@ -550,6 +550,12 @@ function mgModel(D, k, f, e) {
   var lst = function (i, j) { var c = mgList_(days, f, e, j), o = mgList_(days, q[0], q[1], j);
     return { n: mgPair_(function (a, b) { return mgSum_(days, a, b, i); }, [f, e], q), v: { c: c && c.v, o: o && o.v, dl: mgDelta_(c && c.v, o && o.v) }, listN: c && c.n }; };
   out.ret = lst(7, 11); out.can = lst(8, 12);
+  // كارت واحد للمرتجع والملغي: المجموع = مرتجع + ملغي (نفس العدّين)، والقايمة = القايمتين مع بعض بالأحدث
+  var add2 = function (a, b) { return a === null || b === null || a === undefined || b === undefined ? null : a + b; };
+  var lr = mgList_(days, f, e, 11), lc = mgList_(days, f, e, 12);
+  out.rc = { n: { c: add2(out.ret.n.c, out.can.n.c), o: add2(out.ret.n.o, out.can.n.o) }, v: { c: add2(out.ret.v.c, out.can.v.c), o: add2(out.ret.v.o, out.can.v.o) },
+    L: lr && lc ? lr.L.concat(lc.L).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }) : null };
+  out.rc.n.dl = mgDelta_(out.rc.n.c, out.rc.n.o); out.rc.v.dl = mgDelta_(out.rc.v.c, out.rc.v.o);
   // 6) التوريد الجاي قصاد آخر توريد (حالة دلوقتي، مش مرتبطة بالفترة)
   var C = D.cash || null, nx = C && Array.isArray(C.next) ? C.next : null, dp = C && Array.isArray(C.deps) ? C.deps : null;
   var n1 = nx && nx.length ? nx[0] : null, p1 = dp && dp.length ? dp[0] : null;
@@ -588,7 +594,7 @@ function mgModel(D, k, f, e) {
 if (false) module.exports = { mgModel: mgModel, mgCmp_: mgCmp_, mgFinRange_: mgFinRange_, mgSum_: mgSum_, mgList_: mgList_ };
 
 // واجهة «الإدارة» — بتستخدم مكونات صفحة CEO نفسها (kpi/grid/pn/pbar/perBar) ومفيش أي حساب هنا غير العرض. الأرقام من mgModel.
-var MGP = 't', MGF = '', MGT = '';
+var MGP = 't', MGF = '', MGT = '', MGL = false;
 function mgRange() { return rng(MGP, MGF, MGT); }
 function mgV(v, u) { return v === null || v === undefined ? '<span class="sub" style="font-size:15px">مش متاح</span>' : n(v) + (u === '' ? '' : ' <small>' + (u || 'ج.م') + '</small>'); }
 // السهم: أخضر = تحسن. good=false معناه إن النزول هو التحسن (المرتجع، الملغي، المصاريف)
@@ -616,12 +622,14 @@ function mgPage() {
   var items = [
     mgCard('day', title('طلبات'), mgV(O.n.c, 'طلب'), 'قيمتها ' + mgV(O.v.c), mgD(O.n, true, lab) + mgD(O.v, true, lab, 1)),
     mgCard('bd', title('تسليمات'), mgV(V.n.c, 'طلب'), 'القيمة مش متاحة لسه', mgD(V.n, true, lab)),
-    mgCard('day', 'المرتجعات', mgV(R.n.c, 'طلب'), 'قيمتها ' + mgV(R.v.c), mgD(R.n, false, lab) + mgD(R.v, false, lab, 1)),
-    mgCard('day', 'الملغي', mgV(C.n.c, 'طلب'), 'قيمته ' + mgV(C.v.c), mgD(C.n, false, lab) + mgD(C.v, false, lab, 1)),
+    mgCard('day', 'المرتجع والملغي', mgV(X.rc.n.c, 'طلب'), 'قيمتهم ' + mgV(X.rc.v.c) + '<br>مرتجع ' + mgV(R.n.c, '') + ' · ملغي ' + mgV(C.n.c, ''), mgD(X.rc.n, false, lab) + mgD(X.rc.v, false, lab, 1)
+      + (X.rc.L && X.rc.L.length ? '<button type="button" class="btn sc mgl" aria-expanded="' + MGL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(X.rc.L.length) + ')</button>' : '')),
     mgCard('bd', 'التوريد القادم', N ? mgV(N.amt) : mgV(null), N ? (N.date ? dlab(N.date) : 'لسه متحددش') + (N.prev !== null ? ' · السابق ' + n(N.prev) + ' ج' + (N.prevDate ? ' (' + dlab(N.prevDate) + ')' : '') : '') : '', N && N.dl ? mgD({ dl: N.dl }, true, 'التوريد السابق', 1) : ''),
     mgCard('fin', 'رسوم الشحن', mgV(P.tot.c), '', mgD(P.tot, false, lab, 1))
   ];
   h += grid('المؤشرات', items);
+  if (MGL && X.rc.L && X.rc.L.length) h += '<section class="sec"><div class="sh"><h2>الطلبات المرتجعة والملغية</h2><span class="sub">' + n(X.rc.L.length) + ' طلب</span></div><div class="tw"><table class="t"><thead><tr><th scope="col" class="pin">رقم الطلب</th><th scope="col">اليوم</th><th scope="col">النوع</th><th scope="col" class="st">الملخص</th><th scope="col" class="e">القيمة</th><th scope="col">السبب</th></tr></thead><tbody>'
+    + X.rc.L.map(function (o) { return '<tr><td class="b pin"><span class="num">' + esc(o.id) + '</span></td><td>' + dlab(o.d) + '</td><td><span class="pill ' + (o.t === 'مرتجع' ? 'wn' : 'bad') + '"><span class="dm"></span>' + esc(o.t) + '</span></td><td class="st">' + esc(o.p || '—') + '</td><td class="e b">' + n(o.v) + '</td><td>' + esc(o.why || '—') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
   // 9) التوريدات النقدية
   var K = X.cash; h += '<section class="sec mgk" data-go="fin" role="button" tabindex="0" aria-label="التوريدات النقدية — افتح التفاصيل"><div class="sh"><h2>التوريدات النقدية</h2>' + (K && K.rows.length ? '<span class="sub">' + n(K.rows.length) + ' يوم</span>' : '') + '</div>';
   if (!K) h += '<p class="msg">التوريدات مش متاحة دلوقتي.</p>';
@@ -649,8 +657,8 @@ function mgGo(t) {
   P = t; Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function (x) { if (x.getAttribute('data-p') === P) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   draw(); window.scrollTo(0, 0);
 }
-document.addEventListener('click', function (ev) { var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') mgGo(c.getAttribute('data-go')); });
-document.addEventListener('keydown', function (ev) { if (ev.key !== 'Enter' && ev.key !== ' ') return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') { ev.preventDefault(); mgGo(c.getAttribute('data-go')); } });
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#out .mgl'); if (b && P === 'mgmt') { MGL = !MGL; var y = window.scrollY; draw(); window.scrollTo(0, y); return; } var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') mgGo(c.getAttribute('data-go')); });
+document.addEventListener('keydown', function (ev) { if (ev.key !== 'Enter' && ev.key !== ' ') return; if (ev.target.closest && ev.target.closest('.mgl')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') { ev.preventDefault(); mgGo(c.getAttribute('data-go')); } });
 
 </script>
 </body></html>
