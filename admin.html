@@ -1,0 +1,67 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com data:; img-src data: https://*.googleusercontent.com https://*.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src https://accounts.google.com/gsi/; worker-src 'none'"><meta name="referrer" content="no-referrer"><script src="config.js?v=cd2b6bba9983"></script><script src="shim.js?v=450ab42d97da"></script><base target="_top">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>صلاحيات بوابة تراث</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<script>try{var t=localStorage.getItem('torath-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
+<style>
+:root{--bg:#f4f2ec;--surface:#fff;--sunken:#eeebe3;--line:#e2dcd0;--ink:#1b1a3d;--muted:#5c5a70;--primary:#24235c;--primary-ink:#fff;--mark-gold:#c9a16a;--teal:#17705f;--teal-soft:#dcf0e9;--red:#b42318;--red-soft:#fce6e2;--amber:#8a5600;--amber-soft:#fbeed2;--indigo:#3b39a0;--indigo-soft:#e7e6f6;--fd:Alexandria,"IBM Plex Sans Arabic",system-ui,sans-serif;--fs:"IBM Plex Sans Arabic",system-ui,sans-serif}
+html.dark{--bg:#0e0d22;--surface:#17163a;--sunken:#1e1d45;--line:#2c2b58;--ink:#ede8dd;--muted:#a6a3bf;--primary:#d4af7a;--primary-ink:#15142e;--teal:#5bcbb2;--teal-soft:#133733;--red:#ff8d84;--red-soft:#3b1c20;--amber:#f0b45c;--amber-soft:#3a2b16;--indigo:#aba8f5;--indigo-soft:#24234f}
+*{box-sizing:border-box}body{margin:0;font-family:var(--fs);background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:var(--surface);border-bottom:1px solid var(--line)}.bar{max-width:1200px;margin:auto;padding:12px 24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand b{font-family:var(--fd);font-size:22px}.brand span{color:var(--muted);margin-inline-start:10px}.bar nav{margin-inline-start:auto;display:flex;gap:16px}.bar nav a{color:var(--muted);text-decoration:none;font-weight:500}
+main{max-width:1200px;margin:auto;padding:20px 24px 48px;display:flex;flex-direction:column;gap:20px}h1{font-family:var(--fd);font-size:26px;margin:0}h2{font-family:var(--fd);font-size:17px;margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.muted{color:var(--muted);font-size:14px}.pill{display:inline-flex;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}.ok{background:var(--teal-soft);color:var(--teal)}.bad{background:var(--red-soft);color:var(--red)}.wn{background:var(--amber-soft);color:var(--amber)}.inf{background:var(--indigo-soft);color:var(--indigo)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}th{background:var(--sunken);color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px}label{display:flex;gap:8px;align-items:center;font-size:14px}
+input[type=email]{width:min(420px,100%);padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.btn{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--sunken);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.btn.pr{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}.btn.dn{color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.msg{padding:10px 14px;border-radius:10px}fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 14px}legend{font-weight:600;padding:0 6px}
+a{color:var(--indigo)}.lst{margin:0;padding-inline-start:18px;font-size:13px}
+</style></head><body>
+<header><div class="bar"><div class="brand"><b>تراث</b><span>صلاحيات البوابة</span></div><nav id="nav"></nav></div></header>
+<main>
+<div><h1>المستخدمين والصلاحيات</h1><p class="muted">الصلاحيات بتتطبق على الخادم في كل طلب (الشاشة والـPDF والتصدير). أي صلاحية مش ممنوحة صراحة = ممنوعة. الموافقة والتنفيذ للمالك بس في المرحلة دي.</p></div>
+<div id="out" class="card"><p class="muted">بيحمّل…</p></div>
+<form id="f" class="card" onsubmit="return false">
+<h2 id="ft">إضافة مستخدم</h2>
+<div class="row"><input type="email" id="em" placeholder="إيميل جوجل" required autocomplete="off"><label><input type="checkbox" id="ac" checked> مفعّل</label></div>
+<fieldset><legend>تبويبات CEO</legend><div class="grid" id="tc"></div></fieldset>
+<fieldset><legend>أقسام AI Marketing OS</legend><div class="grid" id="tm"></div></fieldset>
+<fieldset><legend>البيانات المسموحة</legend><div class="grid" id="cl"></div><p class="muted" id="req"></p></fieldset>
+<fieldset><legend>الإجراءات</legend><div class="grid" id="at"></div></fieldset>
+<div id="wr"></div>
+<div class="row"><button type="button" class="btn pr" id="sv">حفظ</button><button type="button" class="btn" id="cn">مسح النموذج</button><span id="res" class="muted"></span></div>
+</form>
+<div class="card"><h2>سجل الدخول وتغيير الصلاحيات</h2><div id="au" class="muted">بيحمّل…</div></div>
+</main>
+<script>
+function CT(t){try{return new Date(t).toLocaleString('sv-SE',{timeZone:'Africa/Cairo',hour12:false})+' القاهرة'}catch(e){return String(t)}}
+var S=null;function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var ACT_AR={read:'مشاهدة',export:'تصدير / PDF',edit:'تعديل',approve:'موافقة (المالك بس)',execute:'تنفيذ (المالك بس)'};
+function boxes(id,list,lab,name){document.getElementById(id).innerHTML=list.map(function(x){var dis=(name==='a'&&(x==='approve'||x==='execute'));return '<label><input type="checkbox" name="'+name+'" value="'+x+'"'+(dis?' disabled':'')+'> '+E(lab[x]||x)+'</label>'}).join('')}
+function vals(n){return Array.prototype.map.call(document.querySelectorAll('input[name='+n+']:checked'),function(c){return c.value})}
+function setv(n,arr){Array.prototype.forEach.call(document.querySelectorAll('input[name='+n+']'),function(c){c.checked=arr.indexOf(c.value)>=0})}
+function load(){google.script.run.withSuccessHandler(draw).withFailureHandler(function(e){document.getElementById('out').innerHTML='<p class="msg bad">'+E(String(e&&e.message||e).replace(/^Error:\s*/,''))+'</p>'}).aclGet()}
+function draw(s){S=s;var b=s.base;document.getElementById('nav').innerHTML='<a href="'+E(b)+'">CEO</a><a href="'+E(b)+'?v=mos">AI Marketing OS</a>';
+ if(!document.getElementById('tc').children.length){boxes('tc',s.tabsCeo,s.tabAr,'t');boxes('tm',s.tabsMos,s.tabAr,'t');boxes('cl',s.classes,s.classAr,'c');boxes('at',s.actions,ACT_AR,'a');setv('a',['read'])
+  document.getElementById('req').textContent='تبويبات مالية بتتفتح بس لو كل بياناتها ممنوحة: '+Object.keys(s.tabRequires).map(function(t){return s.tabAr[t]+' ← '+s.tabRequires[t].map(function(c){return s.classAr[c]}).join('، ')}).join(' • ')}
+ var rows=s.users.map(function(u){return '<tr><td><b>'+E(u.email)+'</b><br>'+(u.active?'<span class="pill ok">مفعّل</span>':'<span class="pill bad">موقوف</span>')+'</td><td>'+u.tabs.map(function(t){return E(s.tabAr[t]||t)}).join('، ')+'</td><td>'+u.classes.map(function(c){return E(s.classAr[c]||c)}).join('، ')+'</td><td>'+u.actions.map(function(a){return E(ACT_AR[a]||a)}).join('، ')+(u.warnings.length?'<ul class="lst">'+u.warnings.map(function(w){return '<li class="pill wn">'+E(w)+'</li>'}).join('')+'</ul>':'')+'</td><td class="row"><button class="btn" data-e="'+E(u.email)+'" data-k="ed">تعديل</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="'+E(b)+'?as='+encodeURIComponent(u.email)+'">معاينة CEO</a><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="'+E(b)+'?v=mos&as='+encodeURIComponent(u.email)+'">معاينة التسويق</a><button class="btn dn" data-e="'+E(u.email)+'" data-k="tg">'+(u.active?'إيقاف فوري':'تفعيل')+'</button><button class="btn dn" data-e="'+E(u.email)+'" data-k="rm">حذف</button></td></tr>'}).join('');
+ document.getElementById('out').innerHTML='<p class="muted">المالك: <b>'+E(s.admin)+'</b> — كل الصلاحيات، وده مش بيتغيّر من هنا.</p>'+(rows?'<table><thead><tr><th>المستخدم</th><th>الأقسام</th><th>البيانات</th><th>الإجراءات</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="muted">مفيش مستخدمين غير المالك.</p>');
+ document.getElementById('au').innerHTML=s.audit.length?'<table><thead><tr><th>الوقت</th><th>الحدث</th><th>مين</th><th>التفاصيل</th></tr></thead><tbody>'+s.audit.map(function(a){return '<tr><td class="num">'+E(CT(a.at))+'</td><td>'+E(a.ev)+'</td><td>'+E(a.who)+'</td><td>'+E(a.d)+'</td></tr>'}).join('')+'</tbody></table>':'مفيش أحداث لسه.';
+ Array.prototype.forEach.call(document.querySelectorAll('#out button'),function(x){x.onclick=function(){var e=x.getAttribute('data-e'),k=x.getAttribute('data-k'),u=S.users.filter(function(y){return y.email===e})[0];
+  if(k==='ed'){document.getElementById('ft').textContent='تعديل '+e;document.getElementById('em').value=e;document.getElementById('ac').checked=u.active;setv('t',u.tabs);setv('c',u.classes);setv('a',u.actions);window.scrollTo(0,document.getElementById('f').offsetTop)}
+  if(k==='tg')save(e,{active:!u.active,tabs:u.tabs,classes:u.classes,actions:u.actions});
+  if(k==='rm'){x.textContent='أكّد الحذف';x.setAttribute('data-k','rm2')}
+  if(k==='rm2')google.script.run.withSuccessHandler(load).withFailureHandler(err).aclRemove(e)}})}
+function err(e){document.getElementById('res').textContent=String(e&&e.message||e).replace(/^Error:\s*/,'')}
+function save(e,rec){document.getElementById('res').textContent='بيحفظ…';google.script.run.withSuccessHandler(function(r){document.getElementById('res').textContent='اتحفظ.';document.getElementById('wr').innerHTML=(r.warnings||[]).map(function(w){return '<p class="msg wn">'+E(w)+'</p>'}).join('');load()}).withFailureHandler(err).aclSave(e,rec)}
+document.getElementById('sv').onclick=function(){var e=document.getElementById('em').value.trim();if(!e){err('اكتب الإيميل');return}save(e,{active:document.getElementById('ac').checked,tabs:vals('t'),classes:vals('c'),actions:vals('a')})};
+document.getElementById('cn').onclick=function(){document.getElementById('ft').textContent='إضافة مستخدم';document.getElementById('em').value='';setv('t',[]);setv('c',[]);setv('a',['read']);document.getElementById('wr').innerHTML=''};
+load();
+// 03/12 (المالك): اختيار تبويب بيعلّم أنواع البيانات اللي محتاجها لوحده، وشيل نوع بيانات بيشيل التبويبات اللي محتاجاه — وسطر بيقول إيه اللي اتغير
+document.addEventListener('change',function(ev){var el=ev.target;if(!el||el.type!=='checkbox'||!S||!S.tabRequires)return;var R=S.tabRequires,msg=[],nm=function(m,k){return (S[m]&&S[m][k])||k};
+if(el.name==='t'&&el.checked){(R[el.value]||[]).forEach(function(c){var b=document.querySelector('input[name=c][value="'+c+'"]');if(b&&!b.checked){b.checked=true;msg.push('اتعلّم «'+nm('classAr',c)+'» لأن «'+nm('tabAr',el.value)+'» محتاجه')}})}
+if(el.name==='c'&&!el.checked){Array.prototype.forEach.call(document.querySelectorAll('input[name=t]:checked'),function(t){if((R[t.value]||[]).indexOf(el.value)>=0){t.checked=false;msg.push('اتشال «'+nm('tabAr',t.value)+'» لأنه محتاج «'+nm('classAr',el.value)+'»')}})}
+var h=document.getElementById('res');if(h)h.textContent=msg.join(' • ')});
+</script></body></html>

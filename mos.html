@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; font-src data:; img-src data: https://*.googleusercontent.com https://*.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src https://accounts.google.com/gsi/; worker-src 'none'"><script src="config.js?v=cd2b6bba9983"></script><script src="shim.js?v=450ab42d97da"></script><base target="_top">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Marketing OS — لوحة الإدارة</title>
+<style>
+/* نفس المعاينة المعتمدة (preview/mos-preview.html): نفس الرموز والهيدر والتبويبات والكروت والجداول.
+   تصحيحين في نفس CSS المعاينة (الغلطتين موجودين في المعاينة المعتمدة نفسها على الموبايل): تبويبات ceo كانت بتركب على بعض (flex:none)، وعناوين خلايا الجداول المتكدسة كانت بتطلع برّه الشاشة (table.t td كانت بتغلب .stack td).
+   الفرق التاني: مفيش خطوط من برّه (CSP: مفيش أي طلب لدومين تاني) — Alexandria / IBM Plex Sans Arabic بيتستخدموا لو متسطبين، وإلا خط النظام. */
+:root{--bg:#f4f2ec;--surface:#fff;--sunken:#eeebe3;--line:#e2dcd0;--ink:#1b1a3d;--muted:#5c5a70;--primary:#24235c;--primary-ink:#fff;--gold:#b8894f;--mark-gold:#c9a16a;--gold-text:#7a5326;--gold-soft:#f3e7d2;--teal:#17705f;--teal-soft:#dcf0e9;--red:#b42318;--red-soft:#fce6e2;--amber:#8a5600;--amber-soft:#fbeed2;--indigo:#3b39a0;--indigo-soft:#e7e6f6;--tab-marker:#7a5326;--grey:#8d8aa3;--fd:Alexandria,"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--fs:"IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;color-scheme:light}
+:root[data-theme=dark]{--bg:#0e0d22;--surface:#17163a;--sunken:#1e1d45;--line:#2c2b58;--ink:#ede8dd;--muted:#a6a3bf;--primary:#d4af7a;--primary-ink:#15142e;--gold:#d4af7a;--gold-text:#e8cb9e;--gold-soft:#2e2741;--teal:#5bcbb2;--teal-soft:#133733;--red:#ff8d84;--red-soft:#3b1c20;--amber:#f0b45c;--amber-soft:#3a2b16;--indigo:#aba8f5;--indigo-soft:#24234f;--tab-marker:#d4af7a;--grey:#7c7a99;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0d22;--surface:#17163a;--sunken:#1e1d45;--line:#2c2b58;--ink:#ede8dd;--muted:#a6a3bf;--primary:#d4af7a;--primary-ink:#15142e;--gold-text:#e8cb9e;--gold-soft:#2e2741;--teal:#5bcbb2;--teal-soft:#133733;--red:#ff8d84;--red-soft:#3b1c20;--amber:#f0b45c;--amber-soft:#3a2b16;--indigo:#aba8f5;--indigo-soft:#24234f;--tab-marker:#d4af7a;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}body{margin:0;font-family:var(--fs);background:var(--bg);color:var(--ink);line-height:1.6;font-variant-numeric:tabular-nums;overflow-x:clip}
+.num{direction:ltr;unicode-bidi:isolate}.dm{display:inline-block;width:7px;height:7px;transform:rotate(45deg);border-radius:1px;flex:none;background:currentColor}
+.pv{background:var(--indigo-soft);color:var(--indigo);font-size:13px;font-weight:600;text-align:center;padding:6px 16px}
+header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar1{max-width:1360px;margin:auto;padding:10px 28px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;white-space:nowrap}.brand b{font-family:var(--fd);font-weight:700;font-size:22px}.brand .sep{width:1px;height:22px;background:var(--line)}.brand span{font-size:14px;color:var(--muted);font-weight:500}
+.acts{margin-inline-start:auto;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;white-space:nowrap}.acts .dm{color:var(--teal)}
+nav.tabs{max-width:1360px;margin:auto;padding:0 28px;display:flex;gap:24px;overflow-x:auto;scrollbar-width:none}
+nav.tabs span,nav.tabs a{border-bottom:3px solid transparent;padding:11px 0;font-size:15px;font-weight:500;color:var(--muted);white-space:nowrap;text-decoration:none}
+nav.tabs span,nav.tabs a{flex:none}nav.tabs .old{opacity:.55}nav.tabs a.cur{color:var(--ink);font-weight:600;border-bottom-color:var(--tab-marker)}
+.sub{max-width:1360px;margin:auto;padding:10px 28px 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.sub a{flex:none;min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:10px;background:var(--sunken);color:var(--muted);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
+.sub a.cur{background:var(--primary);color:var(--primary-ink);font-weight:600}
+main{max-width:1360px;margin:auto;padding:24px 28px 48px;display:flex;flex-direction:column;gap:24px}
+h1.pg{margin:0;font-family:var(--fd);font-size:clamp(22px,3vw,28px);font-weight:600;line-height:1.3}.pgs{margin:4px 0 0;font-size:14px;color:var(--muted)}
+h2{margin:0;font-family:var(--fd);font-size:17px;font-weight:600}.sec{display:flex;flex-direction:column;gap:12px}
+.kg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.k{padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.kl{margin:0;font-size:14px;color:var(--muted)}.kv{margin:0;font-family:var(--fd);font-size:clamp(20px,2.4vw,24px);font-weight:600;line-height:1.25}.kv small{font-size:13px;font-weight:500;color:var(--muted);margin-inline-start:6px}.kn{margin:0;font-size:13px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.ok{background:var(--teal-soft);color:var(--teal)}.bad{background:var(--red-soft);color:var(--red)}.inf{background:var(--indigo-soft);color:var(--indigo)}.wn{background:var(--amber-soft);color:var(--amber)}.gr{background:var(--sunken);color:var(--muted)}
+.alert{padding:10px 14px;border-radius:10px;font-size:14px;font-weight:500;display:flex;gap:8px;align-items:flex-start}.alert .dm{margin-top:8px}
+.tw{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th{padding:10px 14px;background:var(--sunken);color:var(--muted);font-size:13px;font-weight:600;text-align:center;white-space:nowrap}
+table.t td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}table.t td.st,table.t th.st{text-align:start;min-width:200px}table.t tr:last-child td{border-bottom:0}table.t tr.tot td{background:var(--sunken);font-weight:700}
+.ag{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-family:var(--fd);font-size:17px;font-weight:600}.card .role{margin:0;font-size:13px;color:var(--muted)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:13.5px}.dl dt{color:var(--muted);white-space:nowrap}.dl dd{margin:0}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mode{font-size:12.5px;padding:8px 10px;border-radius:10px;background:var(--sunken);color:var(--muted)}.mode b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.flow>div{padding:14px 16px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.flow>div:last-child{border-inline-end:0}.flow .t{font-size:13px;color:var(--muted)}.flow .v{font-family:var(--fd);font-size:20px;font-weight:600}.flow .s{font-size:12.5px;color:var(--muted)}
+.bar{height:10px;border-radius:999px;background:var(--sunken);overflow:hidden}.bar i{display:block;height:100%;background:var(--primary)}
+.lst{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.loc{font-size:12.5px;color:var(--gold-text);background:var(--gold-soft);border-radius:8px;padding:4px 10px;display:inline-block}
+@media (max-width:899px){.bar1{padding:10px 16px}.brand .sep,.brand span,.acts span.t{display:none}nav.tabs{padding:0 16px;gap:16px}.sub{padding:10px 16px 0}main{padding:16px 16px 40px}.ag{grid-template-columns:1fr}}
+@media (max-width:600px){table.t{font-size:13px}table.t.stack thead{display:none}table.t.stack tr{display:grid;padding:10px 14px;border-bottom:1px solid var(--line)}table.t.stack td,table.t.stack td.st{display:flow-root;border:0;padding:3px 0;padding-inline-start:10.6em;text-align:start;min-width:0}table.t.stack td::before{content:attr(data-l);float:inline-start;width:10.4em;margin-inline-start:-10.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px}table.t td>.c{max-width:none}table.t.stack td>.c.num,table.t.stack td>.c.code{text-align:right}table.t.stack td:empty{display:none}}
+@media (prefers-reduced-motion:no-preference){main>*{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+.na{display:inline-block;color:var(--muted);background:var(--sunken);border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.tx{color:var(--muted)}.neg{color:var(--red)}
+h3.s{margin:6px 0 0;font-family:var(--fd);font-size:15.5px;font-weight:600}
+progress{width:100%;height:10px;border:0;border-radius:999px;background:var(--sunken);overflow:hidden;appearance:none;-webkit-appearance:none}
+progress::-webkit-progress-bar{background:var(--sunken);border-radius:999px}progress::-webkit-progress-value{background:var(--primary);border-radius:999px}progress::-moz-progress-bar{background:var(--primary);border-radius:999px}
+.map{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--muted)}.map span{background:var(--sunken);border-radius:8px;padding:2px 10px}
+a.lnk{color:var(--indigo);font-weight:600;text-decoration:none;white-space:nowrap}a.lnk:hover{text-decoration:underline}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;direction:ltr;unicode-bidi:isolate}
+.empty{padding:14px 16px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14px}
+/* قاعدة السطر الواحد (MASTER_DIRECTIVE §20): مفيش أي نص بيلف لسطرين. اللي أطول من مكانه بيتقص بـ«…» والنص الكامل بيتفتح بالضغط أو Enter/Space (aria-expanded). */
+.pv,h1.pg,.pgs,h2,h3.s,.kl,.kv,.kn,.alert>span,.empty,.foot>span,.lst>li,.map>span,.dl dd,table.t td>.c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert>span{flex:1}.pill{max-width:100%;vertical-align:middle}.pill>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.foot>span,.map>span{max-width:100%}table.t td>.c{display:block;max-width:40ch}table.t td.st>.c{text-align:start}
+.cx{cursor:pointer}.cx:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;border-radius:4px}
+.open,.open .pill>span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.open .pill{max-width:none}
+</style>
+</head>
+<body>
+<div class="pv" id="pv">نسخة تجريبية — قراية بس • مش مربوطة بأي دومين</div>
+<header class="top">
+ <div class="bar1"><div class="brand"><b>تراث</b><i class="sep"></i><span>حسابات الإدارة</span></div><div class="acts"><i class="dm"></i><span class="t" id="snap">بيحمّل…</span></div></div>
+ <nav class="tabs" aria-label="أقسام البوابة" id="ceonav"><a data-p="day" hidden>يومي</a><a data-p="fin" hidden>الحسابات</a><a data-p="bd" hidden>شركات الشحن</a><a data-p="prod" hidden>المنتجات</a><a data-p="inv" hidden>المخزن</a><a data-p="mk" hidden>المسوقين</a><a data-p="mkr" hidden>تقرير المسوقين</a><a data-p="capi" hidden>أحداث ميتا</a><a class="cur" href="#project">AI Marketing OS</a><a data-p="admin" hidden>الصلاحيات</a></nav>
+ <nav class="sub" id="sub" aria-label="أقسام AI Marketing OS"></nav>
+</header>
+<main id="m" aria-live="polite"></main>
+<script>
+(function () {
+'use strict';
+// ===== لوحة AI Marketing OS — 14 قسم على عقد بيانات واحد (data.json ← build_data.js ← mosData_) =====
+// • عرض بس: مفيش أي حسبة ولا عدّ. كل رقم بيتعرض زي ما المحرك كتبه (تنسيق بس) — حتى الأعداد الخمسة جاهزة في d.counts من build_data.js. المجهول = «مش متاح» عمره ما يبقى صفر.
+// • مفيش لف لسطرين: كل نص سطر واحد بـ«…»، واللي اتقص بيتفتح بالضغط أو Enter/Space (aria-expanded) — عرض بس.
+// • مفيش أي طلب برّه نفس الدومين، ومفيش أي زرار بيكتب. الروابط Docs بس بالشكل القانوني.
+const SCHEMA = 'torath-mos-dashboard/1', NA = 'مش متاح';
+const SEC = [
+ ['project', 'حالة المشروع', '1 النظرة التنفيذية'],
+ ['sales', 'أداء المبيعات', '5 الربحية والتكاليف'],
+ ['campaigns', 'أداء الحملات', '3 الحملات والإعلانات'],
+ ['marketers', 'أداء المسوقين', '4 تقييم المسوقين'],
+ ['budget', 'الميزانيات والتوسع', '6 الميزانية والصرف • 7 فرص التوسع'],
+ ['tracking', 'التتبع', '8 جودة التتبع'],
+ ['decisions', 'القرارات والموافقات', '10 الموافقات والقرارات'],
+ ['assign', 'تكليفات المسوقين', '10 (التنفيذ والمخالفات — نفس صفوف WF06)'],
+ ['review', 'نتائج المراجعة', '10 (المراجعة — نفس صفوف WF06)'],
+ ['risks', 'المخاطر والتنبيهات', '9 المخاطر والتنبيهات'],
+ ['creative', 'الكرياتيف والنمو', '11 الكرياتيف • 12 المنافسين • 13 SEO والمتجر'],
+ ['reports', 'تقارير الوكلاء', '14 سجل أعمال الوكلاء'],
+ ['engines', 'حالة المحركات', '1 (حالة البيانات والكاش)'],
+ ['auto', 'التشغيل التلقائي', '2 فريق الوكلاء']
+];
+// ---------- أدوات ----------
+const E = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// نفس mosNum_ في mos.gs حرف بحرف (اختبار بيقارنهم): فاضي/نص/0x/1e3 = null، والأرقام العربي مقبولة
+function num(v) { if (v == null) return null; const s = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g, '').replace('٫', '.'); return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : null; }
+const has = v => !(v == null || v === '' || (typeof v === 'number' && !isFinite(v)));
+const arr = x => Array.isArray(x) ? x : [], obj = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
+const na = why => `<span class="na"${why ? ` title="${E(why)}"` : ''}>${NA}</span>`;
+const T = v => has(v) ? E(v) : na();
+const Tn = v => has(v) ? E(v) : ''; // ملاحظة اختيارية: الفاضي = مفيش ملاحظة (مش بيانات ناقصة)
+// رقم للعرض: نفس أرقام ceo.torath.co (0-9 بفواصل). النص اللي مش رقم بيظهر زي ما المحرك كتبه.
+function F(v, d, suf) {
+ if (!has(v)) return na();
+ const n = typeof v === 'number' ? v : num(v);
+ if (n === null || !isFinite(n)) return `<span class="tx">${E(v)}</span>`;
+ return `<span class="num${n < 0 ? ' neg' : ''}">${E(n.toLocaleString('en-US', { maximumFractionDigits: d == null ? 0 : d }))}${suf ? E(suf) : ''}</span>`;
+}
+const P = v => F(v, 1, '%');
+const pill = (t, c) => `<span class="pill ${c}"><i class="dm"></i><span>${T(t)}</span></span>`;
+const alert = (c, h) => `<div class="alert ${c}"><i class="dm"></i><span>${h}</span></div>`;
+const kpi = (l, vh, n, bar) => `<div class="k"><p class="kl">${E(l)}</p><p class="kv">${vh}</p>${bar || ''}${n ? `<p class="kn">${n}</p>` : ''}</div>`;
+const head = (t, s, map) => `<div><h1 class="pg">${E(t)}</h1><p class="pgs">${E(s)}</p></div>` + (map ? `<div class="map"><span>بيغطي من الأقسام الأصلية: ${E(map)}</span></div>` : '');
+const foot = (src, asOf) => `<div class="foot"><span>المصدر: ${src}</span><span>آخر تحديث للمصدر: ${T(asOf)}</span></div>`;
+const empty = t => `<div class="empty">${na()} ${E(t || '')}</div>`;
+function tbl(h, rows) {
+ if (!rows.length) return empty('مفيش صفوف في المصدر');
+ return `<div class="tw"><table class="t stack"><thead><tr>${h.map((x, i) => `<th${i === 0 ? ' class="st"' : ''}>${E(x)}</th>`).join('')}</tr></thead><tbody>` +
+  rows.map(r => `<tr>${r.map((c, i) => { const v = Array.isArray(c) ? c[0] : c, cl = Array.isArray(c) ? c[1] : (i === 0 ? 'st' : ''), inl = /^(num|code)$/.test(cl); // num/code (LTR) على النص بس، مش على الخلية — عشان عنوان الخلية في الموبايل يفضل في مكانه
+   return `<td${cl && !inl ? ` class="${cl}"` : ''} data-l="${E(h[i] || '')}">${v === '' ? '' : `<div class="c${inl ? ' ' + cl : ''}">${v}</div>`}</td>`; }).join('')}</tr>`).join('') + '</tbody></table></div>';
+}
+const stCls = s => { s = String(s || ''); return /مقفول|^اكتمل$|مطابق|سليم|مجدول|اتبعت|^ok$/.test(s) ? 'ok' : /فشل|متأخر|مخالف|مرفوض|اتلغت|انتهت|غلط|حرج|عالية|عاجل/.test(s) ? 'bad' : /مستني|مقترح|للمراجعة|جزئي|ينتظر|متوسطة|قديمة|مش متحقق/.test(s) ? 'wn' : /متوقف|مش منشور/.test(s) ? 'gr' : 'inf'; };
+const spill = s => has(s) ? pill(s, stCls(s)) : na();
+// روابط: الشكل القانوني بس (نفس قاعدة build_data.js). أي حاجة تانية = مفيش رابط.
+const DOC = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/[A-Za-z0-9_-]{20,80}\/edit$/;
+const link = u => DOC.test(String(u || '')) ? `<a class="lnk" href="${E(u)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">فتح التقرير</a>` : na('مفيش رابط Docs قانوني');
+// حالة قسم من «لقطة التسويق» (ok/err/asOf/missingCols)
+function coreState(d, k) {
+ const C = obj(d.core), ok = obj(C.ok)[k], asOf = obj(C.asOf)[k], miss = arr(obj(C.missingCols)[k]), out = [];
+ if (!d.core) out.push(alert('bad', 'البيانات ما اتحملتش — ' + E(d.__loadErr || 'عقد البيانات مش موجود')));
+ else if (ok === false) out.push(alert('bad', `<b>القسم فشل في آخر لقطة:</b> ${T(obj(C.err)[k])} — الأرقام تحت ${NA}`));
+ else if (ok == null) out.push(alert('wn', `القسم مش موجود في اللقطة — ${NA}`));
+ if (/^قديمة/.test(String(asOf || ''))) out.push(alert('wn', `<b>البيانات قديمة:</b> ${E(asOf)}`));
+ if (miss.length) out.push(alert('wn', `<b>أعمدة ناقصة في المصدر:</b> ${E(miss.join('، '))}`));
+ return out.join('');
+}
+const extState = x => !x ? alert('wn', `${NA} — الجزء ده مش في عقد البيانات`) : x.state === 'ok' ? '' : alert(x.state === 'fail' ? 'bad' : 'wn', `<b>${NA}:</b> ${T(x.why)} <span class="tx">(${T(x.origin)})</span>`);
+const srcOf = (d, k) => T(obj(obj(d.core).src)[k]);
+const asOfOf = (d, k) => obj(obj(d.core).asOf)[k];
+const pctOf = (d, re) => { const r = arr(obj(d.registry).ratios).find(x => re.test(x.name || '')); return r || null; };
+// الأعداد الخمسة + الصفوف بتاعتها: جاهزين من build_data.js (counts) — الصفحة بتختار الصفوف بالـ id بس، مش بتعدّ
+const CN = d => obj(d.counts), idsOf = (d, k) => arr(obj(CN(d).ids)[k]), pick = (rows, ids) => rows.filter(r => r && ids.indexOf(r.id) >= 0);
+const groupBy = (rows, f) => { const o = []; rows.forEach(r => { const k = f(r); let g = o.find(x => x.k === k); if (!g) o.push(g = { k, rows: [] }); g.rows.push(r); }); return o; };
+const SEV = ['عاجلة', 'جودة حرجة', 'عالية', 'متوسطة', 'منخفضة'];
+const BUD_AR = { 'Monthly Budget': 'السقف الشهري', 'Month-to-Date Spend': 'اتصرف لحد دلوقتي', 'Remaining Budget': 'المتبقي', 'Budget Utilization %': 'الاستهلاك %', 'Days Remaining (شامل النهارده)': 'الأيام الباقية (شامل النهارده)',
+ 'Allowed Daily Average': 'المسموح يومياً', 'Current Daily Burn Rate': 'معدل الصرف اليومي', 'Projected Month-End Spend': 'المتوقع لآخر الشهر', 'Budget Overrun Risk': 'خطر التجاوز' };
+const CORE_AR = { budget: 'الميزانية', campaigns: 'الحملات', profit: 'الربحية', tracking: 'التتبع', risks: 'المخاطر', decisions: 'القرارات', inventory: 'المخزون', agentRuns: 'سجل الوكلاء', schedule: 'المواعيد', engines: 'المحركات' };
+const EXT_AR = { assign: 'التكليفات (WF06)', decEvents: 'أحداث القرارات', monitor: 'مراقبة تغييرات ميتا', w7Log: 'تقارير WF07', w7Eval: 'تقييم 48 ساعة / التوسع' };
+const ENG_ERR = { OA_ERR: 'محرك الإسناد (oaTick)', PF_ERR: 'محرك الربحية والميزانية (pfBuild_)', DEC_ERR: 'سجل القرارات (decTick_)', AL_ERR: 'التنبيهات (alSend_)', MOS_ERR: 'لقطة التسويق (mosSnap_)' };
+
+// ---------- الأقسام ----------
+const V = {
+ project: d => {
+  const C = obj(d.core), R = obj(d.registry), cache = obj(d.cache);
+  const ratios = arr(R.ratios), hidden = Object.keys(obj(C.risks)).filter(k => /حساب غير متاح/.test(k)), notes = arr(C.budget).map(b => b && b.note).filter(n => /مش ظاهر|حساب مخفي/.test(n || ''));
+  return head('حالة المشروع', 'الحالة العامة للبيانات ونسب إنجاز المشروع — من «لقطة التسويق» و PROJECT_REGISTRY.md', '1 النظرة التنفيذية') +
+   (d.core ? alert(d.health === 'سليمة' ? 'ok' : 'wn', `<b>حالة اللقطة:</b> ${T(d.health)} • <b>وقت اللقطة:</b> <span class="num">${T(C.at)}</span>`) : coreState(d, 'x')) +
+   `<div class="sec"><h2>نسب الإنجاز (من سجل المشروع)</h2>${R.state === 'ok' ? `<div class="kg">${ratios.map(r => kpi(r.name, T(r.value), E(r.calc || ''), r.pct != null ? `<progress max="100" value="${E(r.pct)}" aria-label="${E(r.name)}"></progress>` : '')).join('')}</div>` : alert('wn', `${NA} — ${T(R.why)}`)}</div>` +
+   `<div class="sec"><h2>الحسابات غير المتاحة</h2>${!d.core || obj(C.ok).risks === false ? alert('wn', NA) : (hidden.length || notes.length) ? hidden.map(k => alert('bad', `<b>${E(k)}</b> — ${F(obj(C.risks)[k])} خطر مفتوح`)).join('') + [...new Set(notes)].map(n => alert('wn', E(n))).join('') : alert('ok', 'مفيش حساب متعلّم «غير متاح» في المخاطر المفتوحة')}</div>` +
+   `<div class="sec"><h2>حالة كل مصدر</h2>${tbl(['القسم', 'المصدر', 'آخر تحديث', 'الحالة', 'أعمدة ناقصة'],
+     Object.keys(CORE_AR).map(k => { const ok = obj(C.ok)[k], a = obj(C.asOf)[k], m = arr(obj(C.missingCols)[k]);
+      return [E(CORE_AR[k]), srcOf(d, k), [T(a), 'st'], ok === true ? (/^قديمة/.test(a || '') ? pill('قديمة', 'wn') : pill('سليم', 'ok')) : ok === false ? pill('فشل: ' + (obj(C.err)[k] || ''), 'bad') : na(), m.length ? E(m.join('، ')) : 'مفيش']; })
+     .concat(Object.keys(EXT_AR).map(k => { const x = obj(obj(d.ext)[k]); return [E(EXT_AR[k]), T(x.src), [T(x.asOf), 'st'], x.state === 'ok' ? pill('سليم', 'ok') : x.state === 'fail' ? pill('فشل', 'bad') : pill('مش منشور', 'gr'), arr(x.missingCols).length ? E(arr(x.missingCols).join('، ')) : 'مفيش']; })))}</div>` +
+   `<div class="sec"><h2>حالة الكاش («لقطة التسويق»)</h2><div class="card"><dl class="dl"><dt>المسار</dt><dd>${cache.path === 'snapshot' ? pill('اللقطة نفسها — البصمة مطابقة', 'ok') : cache.path === 'tabs' ? pill('اتبنت من التابات بنفس mosData_', 'wn') : na()}</dd><dt>وقت اللقطة</dt><dd class="num">${T(cache.at)}</dd><dt>حالة اللقطة</dt><dd>${T(cache.health)}</dd><dt>الأجزاء</dt><dd>${F(cache.parts)}</dd><dt>ملاحظة</dt><dd>${T(cache.why || (cache.path === 'snapshot' ? 'مفيش' : ''))}</dd><dt>روابط اتنضفت</dt><dd>${F(cache.linksCleaned)} <span class="tx">(باراميترات اتشالت من روابط التقارير)</span></dd><dt>وقت بناء الصفحة</dt><dd class="num">${T(d.builtAt)}</dd></dl></div></div>` +
+   `<div class="sec"><h2>خطوات المشروع</h2>${R.state === 'ok' ? tbl(['الخطوة', 'المرحلة', 'الهدف', 'الحالة'], arr(R.steps).map(s => [T(s.step), [T(s.phase), 'st'], [T(s.goal), 'st'], [T(s.status), 'st']])) : alert('wn', NA)}` +
+   (arr(R.updates).length ? `<ul class="lst">${arr(R.updates).map(u => `<li>${E(u)}</li>`).join('')}</ul>` : '') + `</div>` +
+   foot('«لقطة التسويق» (mosHealth_) + PROJECT_REGISTRY.md', R.asOf);
+ },
+ sales: d => {
+  const pf = arr(obj(d.core).profit), prod = pf.filter(r => /^ربحية المنتجات/.test(r.sec || '')), cpa = pf.filter(r => /^حدود CPA/.test(r.sec || ''));
+  const all = cpa.filter(r => r.name === 'كل الطلبات');
+  return head('أداء المبيعات', 'الطلبات المسلّمة الحقيقية وصافي الإيراد — من «مؤشرات الربحية» بس', '5 الربحية والتكاليف') + coreState(d, 'profit') +
+   alert('inf', '<b>حسبة واحدة:</b> كل الأرقام هنا من «مؤشرات الربحية» (WF05). الحسبة التانية في ceo.torath.co (dashboardRun_) مش معروضة هنا عشان مايبقاش فيه رقمين لنفس الحاجة.') +
+   (all.length ? `<div class="sec"><h2>كل الطلبات (إعلاني + غيره)</h2>${all.map(r => `<h3 class="s">${T(r.per)}</h3><div class="kg">${kpi('طلبات مسلّمة', F(r.del, 1))}${kpi('صافي الإيراد', F(r.rev), 'ج')}${kpi('الصرف الإعلاني', F(r.spend), T(r.cov))}${kpi('CPA فعلي مسلّم', F(r.cpaDel), 'Break-even: ' + F(r.beDel))}${kpi('اكتمال البيانات', T(r.complete), T(r.cls))}</div>`).join('')}</div>` : '') +
+   groupBy(prod, r => r.per).map(g => `<div class="sec"><h2>ربحية المنتجات — ${T(g.k)}</h2>${tbl(['المنتج', 'طلبات مسلّمة', 'صافي الإيراد', 'مساهمة قبل الإعلان', 'الهامش قبل الإعلان', 'ثابت مخصص', 'Break-even CPA', 'اكتمال البيانات', 'التصنيف'],
+    g.rows.map(r => [T(r.name), F(r.del, 1), F(r.rev), F(r.contrib), P(r.margin), F(r.fixed), F(r.beDel), [T(r.complete), 'st'], [T(r.cls), 'st']]))}</div>`).join('') +
+   groupBy(cpa.filter(r => r.name !== 'كل الطلبات'), r => r.per).map(g => `<div class="sec"><h2>حدود CPA (طلبات الشهر) — ${T(g.k)}</h2>${tbl(['المنتج', 'طلبات مسلّمة', 'صافي الإيراد', 'الهامش قبل الإعلان', 'Break-even CPA', 'اكتمال البيانات'],
+    g.rows.map(r => [T(r.name), F(r.del, 1), F(r.rev), P(r.margin), F(r.beDel), [T(r.complete), 'st']]))}</div>`).join('') +
+   (!prod.length && !cpa.length ? empty('مفيش صفوف ربحية في اللقطة') : '') + foot(srcOf(d, 'profit'), asOfOf(d, 'profit'));
+ },
+ campaigns: d => {
+  const C = arr(obj(d.core).campaigns);
+  return head('أداء الحملات', 'آخر 7 أيام — مستوى الحملة — الطلبات المنسوبة بس', '3 الحملات والإعلانات') + coreState(d, 'campaigns') +
+   tbl(['الحملة', 'المسوق', 'الصرف', 'مسجل', 'مؤكد', 'مسلّم', 'تغطية الإسناد', 'تكلفة المسلّم'], C.map(c => [T(c.name), T(c.mk), F(c.spend), F(c.reg), F(c.conf), F(c.del), P(c.cov), F(c.cpaDel)])) +
+   alert('wn', '«صفر طلب منسوب» ممكن يكون فشل تتبع، مش دليل إن الحملة مش بتبيع. والتغطية الفاضية = ' + NA + ' (مش صفر).') + foot(srcOf(d, 'campaigns'), asOfOf(d, 'campaigns'));
+ },
+ marketers: d => {
+  const pf = arr(obj(d.core).profit).filter(r => /^ربحية المسوقين/.test(r.sec || '')), C = arr(obj(d.core).campaigns);
+  const mks = [...new Set(pf.map(r => r.mk || r.name).concat(C.map(c => c.mk)).filter(Boolean))];
+  return head('أداء المسوقين', 'كريم وعساف — الحكم على الربح الحقيقي مش ROAS', '4 تقييم المسوقين') + coreState(d, 'profit') +
+   alert('inf', 'كل صف في نفس الفترة = سيناريو «ثابت مخصص» مختلف من «مؤشرات الربحية» (المرتبات سيناريوهات) — مش أرقام نهائية.') +
+   (mks.length ? mks.map(mk => `<div class="sec"><h2>${E(mk)}</h2>` +
+    groupBy(pf.filter(r => (r.mk || r.name) === mk), r => r.per).map(g => `<h3 class="s">${T(g.k)}</h3>${tbl(['ثابت مخصص (سيناريو)', 'طلبات مسلّمة', 'صافي الإيراد', 'مساهمة قبل الإعلان', 'الهامش', 'الصرف الإعلاني', 'Break-even CPA', 'CPA فعلي', 'التغطية', 'اكتمال البيانات', 'التصنيف'],
+     g.rows.map(r => [F(r.fixed), F(r.del, 1), F(r.rev), F(r.contrib), P(r.margin), F(r.spend), F(r.beDel), F(r.cpaDel), [T(r.cov), 'st'], [T(r.complete), 'st'], [T(r.cls), 'st']]))}`).join('') +
+    `<h3 class="s">حملاته (آخر 7 أيام)</h3>${tbl(['الحملة', 'الصرف', 'مؤكد', 'مسلّم', 'تغطية الإسناد', 'تكلفة المسلّم'], C.filter(c => c.mk === mk).map(c => [T(c.name), F(c.spend), F(c.conf), F(c.del), P(c.cov), F(c.cpaDel)]))}</div>`).join('') : empty('مفيش بيانات مسوقين في اللقطة')) +
+   foot(srcOf(d, 'profit') + ' + ' + srcOf(d, 'campaigns'), asOfOf(d, 'profit'));
+ },
+ budget: d => {
+  const B = arr(obj(d.core).budget), u = B.find(b => /Utilization/.test(b.k || '')), un = u ? num(u.v) : null, I = arr(obj(d.core).inventory), W = obj(obj(d.ext).w7Eval);
+  return head('الميزانيات والتوسع', 'موقف الميزانية من «موقف الميزانية» + بوابة التوسع والمخزون', '6 الميزانية والصرف • 7 فرص التوسع') + coreState(d, 'budget') +
+   (u ? `<div class="k"><p class="kl">الاستهلاك من السقف الشهري</p>${un != null ? `<progress max="100" value="${E(Math.max(0, Math.min(100, un)))}" aria-label="الاستهلاك"></progress>` : ''}<p class="kn">${P(u.v)} • ${T(u.note)}</p></div>` : '') +
+   tbl(['البند', 'القيمة', 'ملاحظة'], B.map(b => [T(BUD_AR[b.k] || b.k), /%/.test(b.k || '') ? P(b.v) : F(b.v), [Tn(b.note), 'st']])) +
+   `<div class="sec"><h2>فرص التوسع — توصيات تقييم 48 ساعة (مقترح بس، مفيش تنفيذ)</h2>${extState(d.ext && d.ext.w7Eval)}${W.state === 'ok' ? tbl(['الاسم', 'المسوق', 'المستوى', 'الميزانية اليومية', 'صرف من آخر تعديل', 'شراء ميتا', 'مؤكد من الشيت', 'التوصية', '%', 'المقترح', 'الثقة', 'الأسباب', 'الموانع', 'WF06'],
+    arr(W.rows).map(r => [T(r.name), T(r.mk), T(r.level), F(r.budget), F(r.spendSince), F(r.metaBuys), F(r.confirmed), spill(r.rec), P(r.pct), F(r.proposed), T(r.conf), [T(r.why), 'st'], [T(r.blocks), 'st'], T(r.dec)])) : ''}` +
+   alert('inf', 'بوابة التوسع مقفولة لحد ما كل شروطها تعدي — مفيش أي زيادة ميزانية من الوكلاء (MOS_AGENT_BLOCK).') + `</div>` +
+   `<div class="sec"><h2>المخزون</h2>${coreState(d, 'inventory')}${tbl(['الصنف', 'السعر', 'المتاح', 'وقت آخر جرد'], I.map(i => [T(i.item), F(i.price), F(i.avail), [T(i.counted), 'num']]))}${foot(srcOf(d, 'inventory'), asOfOf(d, 'inventory'))}</div>` +
+   foot(srcOf(d, 'budget'), asOfOf(d, 'budget'));
+ },
+ tracking: d => {
+  const K = obj(obj(d.core).tracking), R = obj(obj(d.core).risks), rel = Object.keys(R).filter(k => /تتبع|UTM|إسناد/.test(k));
+  return head('التتبع', 'تصنيف روابط إعلانات ميتا (الفحص كل 6 ساعات)', '8 جودة التتبع') + coreState(d, 'tracking') +
+   (Object.keys(K).length ? `<div class="kg">${Object.keys(K).map(k => kpi(k, F(K[k]))).join('')}</div>` : empty('مفيش تصنيف في المصدر')) +
+   `<div class="sec"><h2>مخاطر التتبع المفتوحة</h2>${rel.length ? tbl(['الخطورة | القاعدة', 'العدد'], rel.map(k => [T(k), F(R[k])])) : empty('مفيش في المخاطر المفتوحة')}</div>` + foot(srcOf(d, 'tracking'), asOfOf(d, 'tracking'));
+ },
+ decisions: d => {
+  const D = arr(obj(d.core).decisions), S = obj(d.core).security, pend = pick(D, idsOf(d, 'pendingApproval'));
+  const flag = (v, onT, offT, onC, offC) => typeof v !== 'boolean' ? na() : v ? pill(onT, onC) : pill(offT, offC);
+  return head('القرارات والموافقات', 'سجل القرارات (WF06) — عرض بس: الصفحة مش متوصلة بأي دالة موافقة', '10 الموافقات والقرارات') + coreState(d, 'decisions') +
+   `<div class="kg">${kpi('مستني موافقتك', F(CN(d).pendingApproval), 'من «سجل القرارات»')}${kpi('الإيقاف الطارئ', S ? flag(S.stop, 'شغال', 'مش شغال', 'bad', 'ok') : na())}${kpi('التنفيذ الآلي', S ? flag(S.exec, 'مفتوح', 'مقفول', 'wn', 'ok') : na())}${kpi('كشف التلاعب', S ? flag(S.tamper, 'فيه تلاعب', 'سليم', 'bad', 'ok') : na())}${kpi('حماية التاب', S ? flag(S.protBad, 'مش سليمة', 'سليمة', 'bad', 'ok') : na())}</div>` +
+   (pend.length ? `<div class="sec"><h2>القرارات المنتظرة</h2>${pend.map(x => alert('wn', `<b>${T(x.id)}</b> — ${T(x.proposed)} • ${T(x.entity)}`)).join('')}</div>` : '') +
+   tbl(['القرار', 'الإجراء', 'الكيان', 'المقترح', 'الحالة', 'قابل للتنفيذ؟', 'وقت الإنشاء', 'آخر تحديث'], D.map(x => [[T(x.id), 'code'], T(x.action), [T(x.entity), 'st'], [T(x.proposed), 'st'], spill(x.status), [T(x.can), 'st'], [T(x.at), 'num'], [T(x.last), 'num']])) +
+   alert('inf', 'الموافقة نفسها من محرر Apps Script على خطوتين (DEC_APPROVERS). مفيش زرار هنا ومفيش أي كتابة.') + foot(srcOf(d, 'decisions'), asOfOf(d, 'decisions'));
+ },
+ assign: d => {
+  const A = obj(obj(d.ext).assign), M = obj(obj(d.ext).monitor), cols = ['مهلة التنفيذ', 'مصدر التحقق', 'نتيجة التحقق'], miss3 = !A.state || A.state !== 'ok' || cols.some(c => arr(A.missingCols).indexOf(c) >= 0);
+  const rows = pick(arr(A.rows), idsOf(d, 'assignments')), bad = pick(arr(A.rows), idsOf(d, 'lateOrViolation')), mrows = arr(M.rows), cn = CN(d);
+  return head('تكليفات المسوقين', 'التكليف = قرار WF06 اتوافق عليه • التنفيذ بشري في ميتا • التحقق بالكود من المزامنة بس', '10 (التنفيذ والمخالفات)') + extState(d.ext && d.ext.assign) +
+   (miss3 ? alert('wn', `<b>${NA}:</b> أعمدة التكليفات الـ3 (${E(cols.join('، '))}) مش منشورة في «سجل القرارات» — التصميم المعتمد في TECH_DASHBOARD_SECURITY §3 ومستني النشر في مشروع الشحن.`) : '') +
+   `<div class="kg">${kpi('تكليفات', F(cn.assignments))}${kpi('متأخر / مخالف', F(cn.lateOrViolation))}${kpi('تغييرات للمراجعة (مش مخالفة مؤكدة)', F(cn.monitorReview))}</div>` +
+   `<div class="sec"><h2>التكليفات والتنفيذ</h2>${tbl(['القرار', 'المسوق', 'الإجراء', 'الكيان', 'القيمة المعتمدة', 'مهلة التنفيذ', 'وقت التنفيذ', 'القيمة المنفذة', 'مصدر التحقق', 'نتيجة التحقق', 'الحالة'],
+    rows.map(r => [[T(r.id), 'code'], T(r.mk), T(r.action), [T(r.entity), 'st'], F(r.approved), [T(r.deadline), 'num'], [T(r.execAt), 'num'], F(r.execVal), [T(r.vSrc), 'st'], [T(r.vRes), 'st'], spill(r.status)]))}</div>` +
+   `<div class="sec"><h2>المخالفات والمتأخر</h2>${miss3 ? empty('مستني نشر أعمدة التكليفات') : bad.length ? bad.map(r => alert('bad', `<b>${T(r.id)}</b> (${T(r.mk)}) — ${T(r.status)} • ${T(r.vRes)}`)).join('') : alert('ok', 'مفيش تكليف متأخر أو مخالف')}</div>` +
+   `<div class="sec"><h2>مراقبة تغييرات ميتا (التاب الرابع)</h2>${extState(d.ext && d.ext.monitor)}${M.state === 'ok' ? tbl(['الاسم', 'المسوق', 'المستوى', 'الحقل', 'قبل', 'بعد', 'وقت الاكتشاف', 'وقت التنفيذ الفعلي', 'مصدر الوقت', 'القرار المرتبط', 'الحالة'],
+    mrows.map(r => [T(r.name), T(r.mk), T(r.level), T(r.field), [T(r.before), 'code'], [T(r.after), 'code'], [T(r.at), 'num'], [T(r.execAt), 'num'], T(r.timeSrc), [T(r.dec), 'code'], spill(r.status)])) : ''}` +
+   alert('inf', 'مفيش «مخالفة مؤكدة» من المراقبة: اللي مش مرتبط بقرار = «تغيير غير مرتبط — للمراجعة». واسم اللي نفّذ في ميتا مش بيتعرض.') + `</div>` +
+   foot(T(A.src) + ' + ' + T(M.src), A.asOf);
+ },
+ review: d => {
+  const A = obj(obj(d.ext).assign), Ev = obj(obj(d.ext).decEvents), runs = arr(obj(d.core).agentRuns).filter(r => /Risk/i.test(r.agent || ''));
+  const rv = arr(A.rows).filter(r => has(r.r48) || has(r.review));
+  return head('نتائج المراجعة', 'النتيجة بعد 48 ساعة ومراجعة بعد التسليم وأحداث القرارات — نفس صفوف WF06', '10 (المراجعة)') + extState(d.ext && d.ext.assign) +
+   `<div class="sec"><h2>نتيجة 48 ساعة ومراجعة التسليم</h2>${A.state === 'ok' ? tbl(['القرار', 'الكيان', 'النتيجة بعد 48 ساعة', 'مراجعة بعد التسليم', 'الحالة'], rv.map(r => [[T(r.id), 'code'], [T(r.entity), 'st'], [T(r.r48), 'st'], [T(r.review), 'st'], spill(r.status)])) : ''}</div>` +
+   `<div class="sec"><h2>سجل أحداث القرارات</h2>${extState(d.ext && d.ext.decEvents)}${Ev.state === 'ok' ? tbl(['الوقت', 'القرار', 'الحدث', 'من', 'إلى', 'التفاصيل'], arr(Ev.rows).slice().reverse().map(r => [[T(r.at), 'num'], [T(r.id), 'code'], spill(r.evt), [T(r.from), 'st'], [T(r.to), 'st'], [T(r.detail), 'st']])) : ''}</div>` +
+   `<div class="sec"><h2>مراجعات Risk & Quality (من سجل الوكلاء)</h2>${runs.length ? tbl(['التشغيل', 'المهمة', 'النتيجة', 'الحالة'], runs.map(r => [[T(r.id), 'code'], [T(r.task), 'st'], [T(r.result), 'st'], spill(r.status)])) : empty('مفيش مراجعة متسجلة في «سجل أعمال الوكلاء»')}</div>` +
+   foot(T(A.src) + ' + ' + T(Ev.src), Ev.asOf);
+ },
+ risks: d => {
+  const R = obj(obj(d.core).risks), sev = k => { const i = SEV.indexOf(String(k).split(' | ')[0]); return i < 0 ? 9 : i; };
+  const keys = Object.keys(R).sort((a, b) => sev(a) - sev(b) || (Number(R[b]) || 0) - (Number(R[a]) || 0)), missed = arr(obj(d.core).missed), errs = arr(obj(obj(d.core).engines).errors), S = obj(obj(d.core).security);
+  return head('المخاطر والتنبيهات', 'المخاطر المفتوحة من «مخاطر التتبع» — العاجل بيوصل تيليجرام والباقي في الملخص', '9 المخاطر والتنبيهات') + coreState(d, 'risks') +
+   errs.map(e => alert('bad', `<b>محرك فيه خطأ مسجل:</b> ${T(ENG_ERR[e] || e)}`)).join('') + missed.map(m => alert('bad', `<b>مهمة فاتت:</b> ${T(m.agent)} — موعدها ${T(m.due)}`)).join('') +
+   (S.tamper === true ? alert('bad', '<b>كشف تلاعب في سجل القرارات</b>') : '') + (S.protBad === true ? alert('bad', '<b>حماية سجل القرارات مش سليمة</b>') : '') +
+   tbl(['الخطورة', 'القاعدة', 'العدد'], keys.map(k => { const [s, ...r] = String(k).split(' | '); return [spill(s), [T(r.join(' | ')), 'st'], F(R[k])]; })) + foot(srcOf(d, 'risks'), asOfOf(d, 'risks'));
+ },
+ creative: d => {
+  const Fi = obj(d.files), part = (t, k) => `<div class="sec"><h2>${E(t)}</h2>${tbl(['البند', 'الحالة', 'ملاحظة', 'الملف'], arr(Fi[k]).map(x => [T(x.title), spill(x.status), [T(x.note), 'st'], [T(x.file), 'code']]))}</div>`;
+  return head('الكرياتيف والنمو', 'الكرياتيف + المنافسين والسوق + SEO والمتجر — تحليل بس، ممنوع النشر', '11 الكرياتيف • 12 المنافسين • 13 SEO والمتجر') +
+   (Fi.state === 'ok' ? alert('inf', 'المصدر ملفات حزمة WF08 — مفيش تاب ولا جزء في «لقطة التسويق». أي تعديل في المتجر أو نشر محتاج موافقتك.') : alert('wn', `${NA} — ${T(Fi.why)}`)) +
+   part('الكرياتيف والسوشيال', 'creative') + part('المنافسين وتحليل السوق', 'competitors') + part('SEO وتحسين المتجر', 'seo') + foot(T(Fi.src), null);
+ },
+ reports: d => {
+  const R = arr(obj(d.core).agentRuns).slice().sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
+  return head('تقارير الوكلاء', 'كل تشغيلة متسجلة ومكان نتيجتها — «يعمل الآن» بس لو فيه صف بداية حقيقي', '14 سجل أعمال الوكلاء') + coreState(d, 'agentRuns') +
+   tbl(['التشغيل', 'الوكيل', 'المهمة', 'الطريقة', 'البداية', 'النهاية', 'الحالة', 'النتيجة', 'التوصيات', 'المخاطر', 'اكتمال البيانات', 'التقرير'],
+    R.map(r => [[T(r.id), 'code'], T(r.agent), [T(r.task), 'st'], T(r.mode), [T(r.start), 'num'], [T(r.end), 'num'], spill(r.status), [T(r.result), 'st'], [T(r.recs), 'st'], [T(r.risks), 'st'], [T(r.completeness), 'st'], link(r.link)])) +
+   foot(srcOf(d, 'agentRuns'), null);
+ },
+ engines: d => {
+  const C = obj(d.core), en = obj(C.engines), errs = arr(en.errors), w = obj(obj(d.ext).w7Log), cache = obj(d.cache);
+  const st = (asOf, errKey) => errs.indexOf(errKey) >= 0 ? pill('فيه خطأ مسجل', 'bad') : /^قديمة/.test(asOf || '') ? pill('قديمة', 'wn') : has(asOf) && !/مش معروف/.test(asOf) ? pill('شغال', 'ok') : na();
+  const rows = [['مزامنة ميتا (madTick)', en.metaSync, ''], ['الإسناد (oaTick)', obj(C.asOf).campaigns, 'OA_ERR'], ['الربحية والميزانية (pfBuild_)', obj(C.asOf).profit, 'PF_ERR'], ['جودة التتبع وروابط ميتا', obj(C.asOf).tracking, ''],
+   ['المخاطر والتنبيهات', obj(C.asOf).risks, 'AL_ERR'], ['سجل القرارات (WF06)', obj(C.asOf).decisions, 'DEC_ERR'], ['لقطة التسويق (mosSnap_)', cache.at, 'MOS_ERR']];
+  return head('حالة المحركات', 'آخر تشغيل لكل محرك كود (Apps Script) وأي خطأ مسجل', '1 (حالة البيانات والكاش)') + coreState(d, 'engines') +
+   (errs.length ? errs.map(e => alert('bad', `<b>${T(ENG_ERR[e] || e)}</b> — فيه خطأ مسجل، والتاب بتاعه ممكن يكون أقدم`)).join('') : (C.engines ? alert('ok', 'مفيش أخطاء مسجلة في المحركات') : '')) +
+   tbl(['المحرك', 'آخر تحديث', 'الحالة'], rows.map(r => [T(r[0]), [T(r[1]), 'st'], st(r[1], r[2])])) +
+   `<div class="sec"><h2>تقارير WF07 (اليومي / الصحة / الأسبوعي)</h2>${extState(d.ext && d.ext.w7Log)}${w.state === 'ok' ? tbl(['اليوم', 'التقرير', 'الحالة', 'الوقت', 'ملاحظة'], arr(w.rows).slice().reverse().map(r => [[T(r.day), 'num'], T(r.report), spill(r.status), [T(r.at), 'num'], [T(r.note), 'st']])) : ''}</div>` +
+   foot('«ميتا إعلانات - المزامنة» + خصائص *_ERR + «سجل تقارير WF07»', obj(C.asOf).engines);
+ },
+ auto: d => {
+  const C = obj(d.core), S = arr(C.schedule), missed = arr(C.missed), runs = arr(C.agentRuns), rat = pctOf(d, /التشغيل التلقائي/);
+  const lastRun = k => runs.filter(r => r.agent === k).sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')))[0];
+  return head('التشغيل التلقائي', 'المهام المجدولة للوكلاء ومتابعة المواعيد (MOS_SCHED)', '2 فريق الوكلاء') + coreState(d, 'schedule') +
+   `<div class="kg">${kpi('الوكلاء اللي بيشتغلوا لوحدهم', rat ? T(rat.value) : na(), rat ? E(rat.calc) : '')}${kpi('مواعيد فاتت', F(CN(d).missedSchedules), 'تنبيه لو مهمة ما بدأتش خلال ساعة')}</div>` +
+   missed.map(m => alert('bad', `<b>فاتت:</b> ${T(m.agent)} — ${T(m.due)}`)).join('') +
+   tbl(['المهمة', 'الموعد', 'الحالة', 'آخر تشغيل متسجل', 'حالته'], S.map(s => { const r = lastRun(s.agent); return [T(s.agent), T(s.at), spill(s.state), r ? [T(r.start), 'num'] : na('مفيش صف في السجل'), r ? spill(r.status) : na()]; })) +
+   alert('inf', 'المهام متوقفة لحد عزل الموصلات والاختبارات الـ12 والمراجعة المستقلة وموافقتك (المرحلة 5). مفيش «يعمل الآن» من غير صف حقيقي في السجل.') + foot('MOS_SCHED + MOS_SCHED_ON + mosMissed_', null);
+ }
+};
+
+// ---------- العرض ----------
+let renderErr = 0;
+function render(d, k) {
+ d = obj(d); const key = V[k] ? k : 'project';
+ try { return V[key](d); } catch (x) { renderErr++; return head(SEC.find(s => s[0] === key)[1], '') + alert('bad', `القسم ده ما اتعرضش (${E(x && x.message || x)}) — ${NA}`); }
+}
+const API = { render, SEC, num, F, link, get renderErrors() { return renderErr; }, SCHEMA };
+if (typeof globalThis !== 'undefined') globalThis.MOS_DASH = API;
+if (typeof document === 'undefined' || !document.getElementById('m')) return;
+const m = document.getElementById('m'), sub = document.getElementById('sub'), snap = document.getElementById('snap'), pv = document.getElementById('pv');
+let D = null;
+function go() {
+ const ids = SEC.map(s => s[0]), h = (location.hash || '#' + ids[0]).slice(1), k = ids.indexOf(h) >= 0 && V[h] ? h : ids[0];
+ sub.innerHTML = SEC.map((s, i) => `<a href="#${s[0]}"${s[0] === k ? ' class="cur" aria-current="page"' : ''}><span class="num">${i + 1}</span> ${E(s[1])}</a>`).join('');
+ m.innerHTML = D ? render(D, k) : `<div class="empty">بيحمّل البيانات…</div>`;
+ const c = sub.querySelector('.cur'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+ clip(document.body);
+}
+// ---------- سطر واحد + فتح النص الكامل عند الطلب (عرض بس، مفيش أي طلب شبكة) ----------
+const CLIP = '.pv,h1.pg,.pgs,h2,h3.s,.kl,.kv,.kn,.alert>span,.empty,.foot>span,.lst>li,.map>span,.dl dd,table.t td>.c';
+function clip(root) {
+ root.querySelectorAll(CLIP).forEach(el => {
+  if (el.classList.contains('open')) return;
+  if (el.scrollWidth > el.clientWidth + 1) { el.classList.add('cx'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-expanded', 'false'); }
+  else if (el.classList.contains('cx')) { el.classList.remove('cx'); el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-expanded'); }
+ });
+}
+function flip(el) { const o = el.classList.toggle('open'); el.setAttribute('aria-expanded', o ? 'true' : 'false'); if (!o) clip(el.parentNode || document); }
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.cx'); if (t && !e.target.closest('a')) flip(t); });
+document.addEventListener('keydown', e => { const t = e.target; if (t && t.classList && t.classList.contains('cx') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(t); } });
+let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => clip(document.body)); });
+addEventListener('hashchange', go); go();
+let PV = '';
+function wipe(w) { D = null; SEC.splice(0, SEC.length); m.innerHTML = `<div class="empty">${w === 'disabled' ? 'الحساب ده اتوقف.' : 'الحساب ده مش مسموح له يشوف اللوحة.'}</div>`; sub.innerHTML = ''; }
+function nav(j) { const ok = j.__ceoTabs || []; document.querySelectorAll('#ceonav a[data-p]').forEach(a => { const p = a.getAttribute('data-p'); const show = p === 'admin' ? (j.__role === 'admin' && !PV) : ok.indexOf(p) >= 0; a.hidden = !show; if (show) a.href = j.__base + (p === 'admin' ? '?v=admin' : '?p=' + p + (PV ? '&as=' + encodeURIComponent(PV) : '')); }); if (PV) snap.textContent = 'معاينة كـ ' + PV; }
+google.script.url.getLocation(l => { PV = String(((l && l.parameter) || {}).as || ''); new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(() => rej(new Error('الخادم مش بيرد'))).portalMos(PV))
+ .then(j => { if (j && j.__denied) { wipe(j.__denied); return; } if (j && j.__err) throw new Error(j.__err === 'mos_unavailable' ? 'بيانات التسويق مش متاحة دلوقتي' : j.__err); if (!j || j.schema !== SCHEMA) throw new Error('عقد البيانات مش مطابق'); if (Array.isArray(j.__allowed)) for (let i = SEC.length - 1; i >= 0; i--) if (j.__allowed.indexOf(SEC[i][0]) < 0) SEC.splice(i, 1); D = j; nav(j); snap.textContent = (PV ? 'معاينة كـ ' + PV + ' · ' : '') + 'لقطة · ' + ((j.core && j.core.at) || NA); if (j.label) pv.textContent += ' • ' + j.label; go(); })
+ .catch(e => { D = { __loadErr: String(e && e.message || e) }; snap.textContent = NA; go(); }); });
+setInterval(() => google.script.run.withSuccessHandler(r => { if (r && r.__denied) wipe(r.__denied); }).portalPing(PV), 60000);
+})();
+</script>
+</body>
+</html>
