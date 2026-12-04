@@ -30,7 +30,7 @@
       b.innerHTML = '<div id="__smsg"></div><div id="__gbtn"></div>'; document.body.appendChild(b); }
     return b;
   }
-  function msgBox(m) { if (!document.body) return; var b = box(); b.hidden = false; document.getElementById('__smsg').textContent = m; }
+  function msgBox(m) { if (!document.body) return; var b = box(); b.style.display = 'flex'; document.getElementById('__smsg').textContent = m; }
   var inited = false;
   function signIn() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', signIn); return; }
@@ -39,7 +39,7 @@
     loadGis(function () {
       var GA = window.google && window.google.accounts && window.google.accounts.id; if (!GA) return msgBox('دخول جوجل مش متاح دلوقتي.');
       if (!inited) { inited = true; GA.initialize({ client_id: CFG.clientId, auto_select: true, ux_mode: 'popup', itp_support: true, use_fedcm_for_prompt: true, cancel_on_tap_outside: false,
-        callback: function (r) { if (r && r.credential) { box().hidden = true; setTok(r.credential); } } }); }
+        callback: function (r) { if (r && r.credential) { box().style.display = 'none'; setTok(r.credential); } } }); }
       GA.renderButton(document.getElementById('__gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ar' });
       if (!out) GA.prompt(); // بعد «خروج» مفيش دخول تلقائي — لازم ضغطة على الزرار
     });
