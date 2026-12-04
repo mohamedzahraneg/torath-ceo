@@ -13,7 +13,11 @@
   var tok = null, exp = 0, iat = 0, waiters = [], wantFresh = false, gisState = 0, out = false;
   function now() { return Math.floor(Date.now() / 1000); }
   function claims(t) { try { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p + '==='.slice((p.length + 3) % 4))))); } catch (x) { return {}; } }
-  function setTok(t) { var c = claims(t); tok = t; exp = Number(c.exp || 0); iat = Number(c.iat || 0); out = false; wantFresh = false; var w = waiters; waiters = []; w.forEach(function (f) { f(); }); }
+  // 04/12: التوكن بيتنقل بين صفحات الدومين في نفس التاب بس (sessionStorage — بيتمسح بقفل التاب، وبالخروج، وبأي رفض). مفيش localStorage ولا كوكيز.
+  var SK = '__torath_tok';
+  function keep(t) { try { if (t) window.sessionStorage.setItem(SK, t); else window.sessionStorage.removeItem(SK); } catch (x) {} }
+  function setTok(t) { var c = claims(t); keep(t); tok = t; exp = Number(c.exp || 0); iat = Number(c.iat || 0); out = false; wantFresh = false; var w = waiters; waiters = []; w.forEach(function (f) { f(); }); }
+  (function () { try { var t = window.sessionStorage.getItem(SK), c = t ? claims(t) : {}; if (t && Number(c.exp || 0) - 60 > now()) { tok = t; exp = Number(c.exp); iat = Number(c.iat || 0); } else if (t) keep(''); } catch (x) {} })();
   function valid(fresh) { return !!tok && exp - 60 > now() && (!fresh || now() - iat < FRESH_S); }
   function needTok(fresh) { return new Promise(function (res) { if (valid(fresh)) return res(); tok = null; wantFresh = wantFresh || !!fresh; waiters.push(res); signIn(); }); }
   // مكتبة دخول جوجل بتتحمّل من هنا (مش من الصفحة) عشان نرجّع google.script لو المكتبة غيّرت window.google
@@ -47,7 +51,7 @@
   }
   // مسح الجلسة من الصفحة: التوكن من الذاكرة + قفل الدخول التلقائي + مسح محتوى الصفحة (أي أرقام كانت معروضة).
   function wipe(msg) {
-    tok = null; exp = 0; iat = 0;
+    tok = null; exp = 0; iat = 0; keep('');
     try { var GA = window.google && window.google.accounts; GA && GA.id && GA.id.disableAutoSelect(); } catch (x) {}
     document.body.innerHTML = '<div dir="rtl" style="font:16px system-ui;padding:40px;color:#24235c">' + (msg || 'اتسجل خروجك.') + '</div>'; signIn(msg ? msg + ' — ادخل بحساب تاني مسموح له.' : '');
   }
