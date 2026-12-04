@@ -1,0 +1,25 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src https://*.googleusercontent.com https://*.gstatic.com data:; base-uri 'none'; form-action 'none'">
+<title>اختبار دخول لوحة تراث</title><script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>body{font:15px system-ui;color:#24235c;max-width:640px;margin:30px auto;padding:0 16px}pre{background:#f4f4f8;padding:10px;border-radius:8px;white-space:pre-wrap;direction:ltr;text-align:left}button{padding:6px 14px;margin:4px}</style></head>
+<body><h3>اختبار الدخول والاتصال — مفيش أي بيانات في الصفحة دي</h3><div id="g"></div><button id="out" type="button">خروج</button><pre id="log">مستني تسجيل الدخول…</pre>
+<script>
+var API='https://script.google.com/macros/s/AKfycby7pqM4mDG5slQDU9U2FN0nrUKVle75veZgwVj1l2JZKctwFDFClaQulM8pHu9lu3UR/exec', CID='857676084289-lhrv7ju1bubaibvje5s5edkr19uh3qn8.apps.googleusercontent.com', L=document.getElementById('log'), tok=null;
+function log(s){L.textContent+= '\n'+s}
+function post(body){var t0=performance.now();return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+ .then(function(r){return r.json().then(function(j){j.rt=Math.round(performance.now()-t0);return j})})}
+function b64u(s){return btoa(unescape(encodeURIComponent(s))).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')}
+async function run(){L.textContent='origin='+location.origin;
+ var a=await post({tok:tok}); log('1) توكن حقيقي: '+JSON.stringify(a));
+ var p=tok.split('.'), c=JSON.parse(decodeURIComponent(escape(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')))));
+ c.email='attacker@example.com'; var b=await post({tok:p[0]+'.'+b64u(JSON.stringify(c))+'.'+p[2]}); log('2) إيميل متغير جوه التوكن: '+JSON.stringify(b));
+ var d=await post({tok:p[0]+'.'+p[1]+'.'+p[2].slice(0,40)}); log('3) توقيع مقصوص: '+JSON.stringify(d));
+ var e=await post({tok:''}); log('4) من غير توكن: '+JSON.stringify(e));
+ var h=JSON.parse(atob(p[0].replace(/-/g,'+').replace(/_/g,'/'))); h.alg='none'; var f=await post({tok:b64u(JSON.stringify(h))+'.'+p[1]+'.'}); log('5) alg=none: '+JSON.stringify(f));
+ var pass=a.ok&&a.why==='verified'&&!b.ok&&!d.ok&&!e.ok&&!f.ok; log(pass?'النتيجة: PASS':'النتيجة: FAIL');}
+window.onload=function(){var t=setInterval(function(){if(!(window.google&&google.accounts&&google.accounts.id))return;clearInterval(t);
+ google.accounts.id.initialize({client_id:CID,auto_select:false,ux_mode:'popup',itp_support:true,use_fedcm_for_prompt:true,callback:function(r){tok=r.credential;run().catch(function(x){log('فشل الاتصال: '+x)})}});
+ google.accounts.id.renderButton(document.getElementById('g'),{theme:'outline',size:'large',text:'signin_with',locale:'ar'});},200);
+ document.getElementById('out').onclick=function(){tok=null;google.accounts.id.disableAutoSelect();L.textContent='اتسجل الخروج — التوكن اتمسح من الصفحة.'}};
+</script></body></html>
