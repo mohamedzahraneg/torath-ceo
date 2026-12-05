@@ -11,8 +11,34 @@
   window.__TORATH_APP = APP;
   // مرحلة 1: الموقع بقى قابل للتثبيت، والإجبار مقفول لحد ما الدخول من جوه التطبيق يتجرّب على أندرويد وآيفون وكمبيوتر. مرحلة 2: ENFORCE = true
   var ENFORCE = false;
-  if (APP || !ENFORCE) return;
+  if (APP) return;
+  if (!ENFORCE) return offer();
   window.__TORATH_GATE = true;
+
+  // 05/12: لحد ما الإجبار يتفعّل — زرار «ثبّت التطبيق» ثابت تحت (كروم بيعرض شريط التثبيت بتاعه مرة واحدة بس وبعدين بيخفيه أسابيع)
+  function offer() {
+    var ua = navigator.userAgent || '', IOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), ev = null, b = null;
+    window.__TORATH_BIP = 'none';
+    function btn() {
+      if (!document.body) return;
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = '__ibtn2'; b.textContent = 'ثبّت التطبيق';
+        b.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));right:12px;z-index:100000;padding:8px 16px;border-radius:10px;border:0;background:#24235c;color:#fff;font:600 14px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+        b.onclick = function () {
+          if (ev) { var e = ev; e.prompt(); e.userChoice.then(function (c) { window.__TORATH_BIP = c && c.outcome; if (c && c.outcome === 'accepted') { ev = null; b.remove(); } }, function () {}); return; }
+          if (IOS) sheet();
+        }; document.body.appendChild(b); }
+    }
+    function sheet() {
+      var d = document.getElementById('__isheet'); if (d) { d.remove(); return; }
+      d = document.createElement('div'); d.id = '__isheet'; d.setAttribute('dir', 'rtl');
+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:100000;background:#fff;color:#24235c;border:1px solid #ccd;border-radius:14px;padding:14px 16px;font:15px/1.8 system-ui;box-shadow:0 6px 24px rgba(0,0,0,.18);white-space:nowrap;overflow:hidden';
+      d.innerHTML = '<b>علشان تثبّته على الآيفون (من سفاري):</b><br>1. اضغط زرار «مشاركة».<br>2. اختار «إضافة إلى الشاشة الرئيسية».<br>3. اضغط «إضافة» وافتح التطبيق.';
+      d.onclick = function () { d.remove(); }; document.body.appendChild(d);
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; window.__TORATH_BIP = 'ready'; if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn); });
+    window.addEventListener('appinstalled', function () { window.__TORATH_BIP = 'installed'; ev = null; if (b) b.remove(); });
+    if (IOS && !/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp/.test(ua)) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', btn); else btn(); }
+  }
 
   var ua = navigator.userAgent || '', deferred = null, installed = false;
   var IOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
