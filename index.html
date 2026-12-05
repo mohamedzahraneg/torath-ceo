@@ -653,6 +653,7 @@ function mgMore(D, M, k, f, e, X, today) {
   // يحتاج انتباهك — تنبيهات من أرقام حقيقية بس، مترتبة بالأهمية (3 عالية، 2 متوسطة، 1 للمتابعة)
   var A = [], add = function (lv, t, go) { A.push({ lv: lv, t: t, go: go }); };
   (out.low || []).forEach(function (x) { add(x.a <= 0 ? 3 : 2, x.a <= 0 ? ('«' + x.n + '» خلص من المخزن' + (x.w ? ' واتصرف منه ' + x.w + ' في آخر 7 أيام' : '')) : ('«' + x.n + '» قرب يخلص: فاضل ' + x.a + ' واتصرف ' + x.w + ' في آخر 7 أيام'), 'inv'); });
+  var PB = mgProb(D, today); if (PB && PB.n) add(PB.rows.some(function (r) { return r.code === 103; }) ? 3 : 2, PB.n + ' شحنة عند شركة الشحن فيها مشكلة (' + PB.rows.slice(0, 3).map(function (r) { return r.l; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('، ') + ') — شوف «شحنات فيها مشكلة»', 'bd');
   if (out.dues && out.dues.late.length) add(3, 'توريد متأخر: ' + out.dues.late.length + ' توريد ميعاده عدّى ولسه مانزلش', 'bd');
   var E = out.eff; if (E.c && E.o && E.c.del !== null && E.o.del !== null && E.c.n >= 10 && E.c.del < E.o.del - 0.05) add(2, 'نسبة التسليم نزلت من ' + Math.round(E.o.del * 100) + '% لـ' + Math.round(E.c.del * 100) + '%', 'fin');
   if (E.c && E.o && E.c.n >= 10 && E.c.ret !== null && E.o.ret !== null && E.c.ret > E.o.ret + 0.03) add(2, 'نسبة المرتجع زادت لـ' + Math.round(E.c.ret * 100) + '% (كانت ' + Math.round(E.o.ret * 100) + '%)', 'fin');
@@ -716,6 +717,25 @@ function mgStock(D, today) {
 }
 // 3) أداء المحافظات (الطلبات الحقيقية بس — من غير طلبات المتابعة)، والنسب من نفس مجموعة الطلبات
 var MG_GOV_MIN = 10;
+// 05/12 (المالك): أداء كل منتج بيوم خروجه من المخزن (شركة الشحن + المندوب): خرج، اتسلّم منه، رجع منه، لسه برة.
+// النسب من اللي اتقفل بس (اتسلّم + رجع) علشان الشحنات اللي لسه في الطريق ماتظلمش المنتج. أقل من 10 مقفولة = «عدد قليل».
+function mgPerf(D, f, e) {
+  var Q = D && D.invd; if (!Array.isArray(Q) || f < MG.START) return null; var G = {};
+  Q.forEach(function (x) { if (!mgIn_(x, f, e)) return; var g = G[x[1]] || (G[x[1]] = { n: x[1], out: 0, del: 0, ret: 0 }); g.out += Number(x[7]) || 0; g.del += Number(x[2]) || 0; g.ret += Number(x[9]) || 0; });
+  var T = { n: 'الإجمالي', out: 0, del: 0, ret: 0 }, fin = function (g) { var c = g.del + g.ret; g.open = Math.max(0, g.out - c); g.closed = c; g.dr = c ? g.del / c : null; g.rr = c ? g.ret / c : null; g.ok = c >= MG_GOV_MIN; return g; };
+  var rows = Object.keys(G).map(function (k) { var g = G[k]; T.out += g.out; T.del += g.del; T.ret += g.ret; return fin(g); }).filter(function (g) { return g.out; });
+  rows.sort(function (a, b) { return (b.rr === null ? -1 : b.rr) - (a.rr === null ? -1 : a.rr) || b.out - a.out; });
+  return { rows: rows, t: fin(T) };
+}
+// 05/12 (المالك): شحنات شركة الشحن اللي فيها مشكلة ولسه مفتوحة، مع قيمة الطلب ومحافظته من سجل الطلبات
+var MG_PROB_L = { 47: 'تعذر التسليم', 103: 'مستنية إجراء منا', 102: 'قيد التحقيق', 105: 'معلقة', 100: 'مفقودة', 101: 'تالفة' };
+function mgProb(D, today) {
+  var P = D && D.prob; if (!Array.isArray(P)) return null; var R = mgOrd_(D), by = {}; if (R) R.L.forEach(function (o) { by[o.id] = o; });
+  var rows = P.map(function (x) { var o = by[String(x[0])] || null; return { id: String(x[0]), sent: x[1] || null, code: x[2], l: MG_PROB_L[x[2]] || String(x[4] || ''), last: x[3] || null, age: x[1] ? mgAge_(x[1], today) : null, idle: x[3] ? mgAge_(x[3], today) : null, v: o ? o.v : null, g: o ? o.g : '—' }; });
+  var pr = [103, 47, 102, 105, 100, 101]; rows.sort(function (a, b) { return pr.indexOf(a.code) - pr.indexOf(b.code) || (b.age || 0) - (a.age || 0); });
+  var v = 0, vk = true; rows.forEach(function (r) { if (r.v === null) vk = false; else v += r.v; });
+  return { rows: rows, n: rows.length, v: vk ? v : null };
+}
 function mgGov(D, f, e) {
   var R = mgOrd_(D); if (!R || f < R.lo) return null; var G = {};
   R.L.forEach(function (o) { if (o.fu || o.d < f || o.d > e) return; var g = G[o.g] = G[o.g] || { g: o.g, n: 0, v: 0, dn: 0, dv: 0, rn: 0, rv: 0, cn: 0, cv: 0, du: 0, dc: 0, vm: 0, L: [] };
@@ -744,7 +764,7 @@ function mgTarget(D, e, today, T) {
   var tg = function (t) { var M = t * dim, exp = t * full; return { t: t, month: M, pct: M ? n / M : null, exp: exp, done: sumFull, gap: sumFull - exp, left: Math.max(0, M - n), need: rem > 0 ? Math.max(0, M - n) / rem : null, met: done.filter(function (k) { return day[k] >= t; }).length, todayLeft: cur ? Math.max(0, t - todayN) : null }; };
   return { m: m, dim: dim, el: el, full: full, rem: rem, today: todayN, n: n, conf: conf, can: can, net: n - can, avg: avg, fc: full >= 3 ? Math.round(avg * dim) : null, best: best ? [best, day[best]] : null, worst: worst ? [worst, day[worst]] : null, b: tg(B), a: tg(A), series: series, cur: cur };
 }
-if (false) module.exports = { mgSeries: mgSeries, mgMore: mgMore, mgModel: mgModel, mgCmp_: mgCmp_, mgFinRange_: mgFinRange_, mgSum_: mgSum_, mgList_: mgList_, mgLife: mgLife, mgStock: mgStock, mgGov: mgGov, mgTarget: mgTarget, mgOrd_: mgOrd_ };
+if (false) module.exports = { mgSeries: mgSeries, mgMore: mgMore, mgModel: mgModel, mgCmp_: mgCmp_, mgFinRange_: mgFinRange_, mgSum_: mgSum_, mgList_: mgList_, mgLife: mgLife, mgPerf: mgPerf, mgProb: mgProb, mgStock: mgStock, mgGov: mgGov, mgTarget: mgTarget, mgOrd_: mgOrd_ };
 
 // واجهة «الإدارة» — بتستخدم مكونات صفحة CEO نفسها (kpi/grid/pn/pbar/perBar) ومفيش أي حساب هنا غير العرض. الأرقام من mgModel.
 var MGP = 't', MGF = '', MGT = '', MGL = false, MGM = null, MGR = 0;
@@ -787,6 +807,7 @@ function mgPage() {
       + (X.rc.L && X.rc.L.length ? '<button type="button" class="btn sc mgl" aria-expanded="' + MGL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(X.rc.L.length) + ')</button>' : '') + (MGL && X.rc.L && X.rc.L.length ? '<div class="mgpop" role="region" aria-label="الطلبات المرتجعة والملغية">' + mgRcTable(X.rc.L) + '</div>' : ''))
   ]).replace('<div class="k mgk" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي', '<div class="k mgk mgrc" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي');
   h += mgLifeUI(f, e, iso(new Date()));
+  h += mgProbUI(iso(new Date()));
   // 3) التوريدات والمستحقات
   var U = Y.dues;
   h += grid('التوريدات والمستحقات', [
@@ -826,6 +847,7 @@ function mgPage() {
   h += mgChart(f, e);
   // 8) المنتجات
   h += mgProds(X.prods, f, e);
+  h += mgPerfUI(f, e);
   h += mgStockUI(iso(new Date()));
   // 9) يحتاج انتباهك
   h += '<section class="pn"><div class="sh"><h2>يحتاج انتباهك</h2><span class="sub">' + n(Y.alerts.length) + '</span></div>' + (Y.alerts.length ? Y.alerts.map(function (a) { return '<div class="mga' + (a.go ? ' mgk' : '') + '"' + (a.go ? ' data-go="' + a.go + '" role="button" tabindex="0"' : '') + '><span class="pill ' + (a.lv === 3 ? 'bad' : a.lv === 2 ? 'wn' : '') + '"><span class="dm"></span>' + (a.lv === 3 ? 'عاجل' : a.lv === 2 ? 'مهم' : 'متابعة') + '</span><span>' + esc(a.t) + '</span></div>'; }).join('') : '<p class="msg">مفيش حاجة محتاجة انتباهك دلوقتي.</p>') + '</section>';
@@ -864,6 +886,27 @@ function mgLifeUI(f, e, today) {
   var S = MGLS && Z.S.filter(function (s) { return s.k === MGLS; })[0];
   if (S) h += '<div class="mgo"><p class="kl" style="margin:10px 0 6px">' + S.l + ' — ' + n(S.n) + ' طلب</p>' + (S.L.length ? mgOrdTable(S.L, { g: 1 }) : '<p class="msg">مفيش طلبات في المرحلة دي.</p>') + '</div>';
   return h + '<p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="المراحل هي حالات الطلب الموجودة في النظام، وكل طلب محسوب مرة واحدة في حالته دلوقتي. «متأخر»: قيد الشحن أكتر من 3 أيام من يوم الإرسال لشركة الشحن أو الإسناد للمندوب (ولو مش متسجل: أكتر من 5 أيام من يوم الطلب)، جديد أكتر من يوم، متأكد أو جاهز للشحن أكتر من يومين من يوم الطلب — لأن النظام مش بيسجل وقت دخول المراحل دي. اضغط على أي مرحلة تشوف طلباتها.">حالات النظام الفعلية، والطلب في مرحلة واحدة. «جاهز للشحن» فيه طلبات المندوب اللي لسه ماتسندتش (لسه في المخزن). «متأخر» قيد الشحن: من يوم الإرسال لشركة الشحن أو الإسناد للمندوب.</p></section>';
+}
+// 05/12 (المالك): شحنات فيها مشكلة — دلوقتي، مش مرتبطة بالفترة
+function mgProbUI(today) {
+  var Z = mgProb(D, today), h = '<section class="pn"><div class="sh"><h2>شحنات فيها مشكلة</h2><span class="sub">عند شركة الشحن دلوقتي</span></div>';
+  if (!Z) return h + '<p class="msg">بيانات الشحنات مش متاحة دلوقتي.</p></section>';
+  if (!Z.n) return h + '<p class="msg">مفيش شحنات فيها مشكلة دلوقتي.</p></section>';
+  var CL = { 103: 'bad', 47: 'bad', 102: 'wn', 105: 'wn', 100: 'bad', 101: 'bad' };
+  return h + '<p class="sub" style="margin:0 0 8px"><b>' + n(Z.n) + '</b> شحنة · ' + (Z.v === null ? 'القيمة مش متاحة كلها' : n(Z.v) + ' ج') + '</p><div class="tw cd mgt"><table class="t"><thead><tr><th scope="col" class="pin">رقم الطلب</th><th scope="col">المشكلة</th><th scope="col">اتبعتت</th><th scope="col" class="e">من كام يوم</th><th scope="col" class="e">آخر تحديث من</th><th scope="col">المحافظة</th><th scope="col" class="e">القيمة</th></tr></thead><tbody>'
+    + Z.rows.map(function (r) { return '<tr><td class="b pin"><span class="num">' + esc(r.id) + '</span></td><td><span class="pill ' + (CL[r.code] || 'wn') + '">' + esc(r.l) + '</span></td><td>' + (r.sent ? dlab(r.sent) : '—') + '</td><td class="e">' + (r.age === null ? '—' : n(r.age)) + '</td><td class="e">' + (r.idle === null ? '—' : n(r.idle) + ' يوم') + '</td><td>' + esc(r.g) + '</td><td class="e">' + (r.v === null ? '—' : n(r.v)) + '</td></tr>'; }).join('')
+    + '</tbody></table></div><p class="pgs" style="font-size:12.5px;margin:6px 0 0">«مستنية إجراء منا» و«تعذر التسليم» الأول، والأقدم فوق. الحالة من شركة الشحن، والشحنة بتختفي من هنا أول ما تتسلّم أو ترجع.</p></section>';
+}
+// 05/12 (المالك): أداء كل منتج — بيوم خروجه من المخزن
+function mgPerfUI(f, e) {
+  var Z = mgPerf(D, f, e), h = '<section class="sec"><div class="sh"><h2>أداء المنتجات: التسليم والمرتجع</h2><span class="sub">' + rlab(f, e) + ' · بيوم الخروج من المخزن</span></div>';
+  if (!Z) return h + '<p class="msg">بيانات المنتجات مش متاحة للفترة دي.</p></section>';
+  if (!Z.rows.length) return h + '<p class="msg">مفيش منتجات خرجت في الفترة دي.</p></section>';
+  var rt = function (g, k) { var v = g[k]; return v === null ? '—' : g.ok ? pc(v) : '<span class="sub">' + pc(v) + '</span>'; };
+  var row = function (g, tot) { return '<tr' + (tot ? ' class="tot"' : '') + '><td class="' + (tot ? '' : 'b ') + 'st">' + esc(g.n) + (tot || g.ok ? '' : ' <span class="sub">عدد قليل</span>') + '</td><td class="e">' + n(g.out) + '</td><td class="e">' + n(g.del) + '</td><td class="e">' + n(g.ret) + '</td><td class="e">' + n(g.open) + '</td><td class="e b">' + rt(g, 'dr') + '</td><td class="e b">' + rt(g, 'rr') + '</td></tr>'; };
+  return h + '<div class="tw cd"><table class="t"><thead><tr><th scope="col" class="st">المنتج</th><th scope="col" class="e">خرج</th><th scope="col" class="e">اتسلّم</th><th scope="col" class="e">رجع</th><th scope="col" class="e">لسه برة</th><th scope="col" class="e">نسبة التسليم</th><th scope="col" class="e">نسبة المرتجع</th></tr></thead><tbody>'
+    + Z.rows.map(function (g) { return row(g); }).join('') + row(Z.t, true) + '</tbody></table></div>'
+    + '<p class="pgs" style="font-size:12.5px;margin:6px 0 0">النسب من اللي اتقفل بس (اتسلّم + رجع)، علشان اللي لسه في الطريق مايظلمش المنتج. أقل من 10 قطع مقفولة = «عدد قليل» ومش بتتقيّم. الترتيب: الأعلى مرتجع فوق. معلومة بس، مش شرط لوقف أي حملة.</p></section>';
 }
 function mgStockUI(today) {
   var Z = mgStock(D, today), h = '<section class="sec"><div class="sh"><h2>توقع نفاد المخزون</h2><span class="sub">المتوسط من صافي الخارج من المخزن لحد امبارح</span></div>';
