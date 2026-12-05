@@ -528,9 +528,11 @@ function mgCovered_(rows, f, e) { return Array.isArray(rows) && f >= MG.START &&
 function mgSum_(rows, f, e, i) { if (!mgCovered_(rows, f, e)) return null; var s = 0; rows.forEach(function (x) { if (mgIn_(x, f, e)) s += Number(x[i]) || 0; }); return s; }
 // عمود اتضاف بعدين (قيمة تسليمات شركة الشحن، days[18]): لو مفيش ولا صف في الفترة فيه العمود ده → مش متاح، مش صفر
 function mgSumX_(rows, f, e, i) { if (!mgCovered_(rows, f, e)) return null; var has = false, s = 0; rows.forEach(function (x) { if (mgIn_(x, f, e) && x.length > i) { has = true; s += Number(x[i]) || 0; } }); return has ? s : null; }
+// بيانات العملاء في عمود يومي 20 (رقم ¦ الاسم ¦ التليفون ¦ العنوان) — بتتربط بالطلب برقمه، ومش بتتبعت أصلاً لغير المالك
+function mgCust_(v) { var m = {}; String(v || '').split(' ؛ ').filter(Boolean).forEach(function (s) { var p = s.split('¦'); if (p[0]) m[p[0]] = p; }); return m; }
 function mgList_(rows, f, e, i) { // عدد وقيمة من قوايم يومي (رقم ¦ النوع ¦ المنتج ¦ السعر ¦ ...)
   if (!mgCovered_(rows, f, e)) return null; var n = 0, v = 0;
-  var L = []; rows.forEach(function (x) { if (!mgIn_(x, f, e)) return; String(x[i] || '').split(' ؛ ').filter(Boolean).forEach(function (s) { var p = s.split('¦'); if (p.length >= 7) { n++; v += Number(p[3]) || 0; L.push({ d: x[0], id: p[0], t: p[1], p: p[2], v: Number(p[3]) || 0, by: p[5] === 'عام' ? 'co' : p[5] === 'خاص' ? 'cr' : null, why: p[6], nm: p[7] || null, ph: p[8] || null, ad: p[9] || null }); } }); });
+  var L = []; rows.forEach(function (x) { if (!mgIn_(x, f, e)) return; var cu = mgCust_(x[20]); String(x[i] || '').split(' ؛ ').filter(Boolean).forEach(function (s) { var p = s.split('¦'), c = cu[p[0]] || []; if (p.length >= 7) { n++; v += Number(p[3]) || 0; L.push({ d: x[0], id: p[0], t: p[1], p: p[2], v: Number(p[3]) || 0, by: p[5] === 'عام' ? 'co' : p[5] === 'خاص' ? 'cr' : null, why: p[6], nm: p[7] || c[1] || null, ph: p[8] || c[2] || null, ad: p[9] || c[3] || null }); } }); });
   return { n: n, v: v, L: L };
 }
 function mgDelta_(c, o) { if (c === null || o === null || c === undefined || o === undefined) return null; return { d: c - o, p: o ? (c - o) / Math.abs(o) : null }; }
