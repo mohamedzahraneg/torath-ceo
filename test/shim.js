@@ -6,7 +6,7 @@
   'use strict';
   var CFG = window.__TORATH_CFG || {}; // { api, clientId } — من config.js
   var API_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
-  var READ = ['portalCeo', 'portalMos', 'portalPing'], ADMIN = ['aclGet', 'aclSave', 'aclRemove'], WRITE = ['aclSave', 'aclRemove'];
+  var READ = ['portalCeo', 'portalMos', 'portalPing'], ADMIN = ['aclGet', 'aclSave', 'aclRemove'], WRITE = ['aclSave', 'aclRemove'], OWNER = ['mgmtTargetSave']; // OWNER: حفظ للمالك بس (توكن حديث، من غير nonce الصلاحيات)
   var FRESH_S = 240; // الخادم بيطلب توكن عمره ≤ 300 ثانية للكتابة — بنجدد قبلها بهامش
   var BASE = location.origin + location.pathname.replace(/[^/]*$/, ''); // روابط الصفحات بتفضل على نفس الدومين ونفس المسار
   var PAGE = (location.pathname.match(/([^/]*)$/) || [])[1] || 'index.html';
@@ -83,10 +83,10 @@
   function online() { return new Promise(function (r) { if (typeof navigator === 'undefined' || navigator.onLine !== false || !window.addEventListener) return r(); window.addEventListener('online', function f() { window.removeEventListener('online', f); r(); }); }); }
   function call(fn, args, tries) {
     tries = tries || 0;
-    if (READ.indexOf(fn) < 0 && ADMIN.indexOf(fn) < 0) return Promise.reject(new Error('غير متاح من الدومين'));
+    if (READ.indexOf(fn) < 0 && ADMIN.indexOf(fn) < 0 && OWNER.indexOf(fn) < 0) return Promise.reject(new Error('غير متاح من الدومين'));
     if (!API_RE.test(String(CFG.api || ''))) { signIn(); return Promise.reject(new Error('not_configured')); }
-    var write = WRITE.indexOf(fn) >= 0;
-    return needTok(write)
+    var write = WRITE.indexOf(fn) >= 0, own = OWNER.indexOf(fn) >= 0;
+    return needTok(write || own)
       .then(function () { return write ? post('aclNonce', []).then(function (r) { if (r && r.nonce) return { n: r.nonce }; return { d: r }; }) : { n: '' }; })
       .then(function (x) { return x.d ? x.d : post(fn, args, x.n); })
       .then(function (d) {
@@ -107,7 +107,7 @@
     h.withSuccessHandler = function (f) { return runner(f, fail, uo); };
     h.withFailureHandler = function (f) { return runner(ok, f, uo); };
     h.withUserObject = function (o) { return runner(ok, fail, o); };
-    return new Proxy(h, { get: function (t, k) { if (k in t) return t[k]; return function () { var a = [].slice.call(arguments), fn = String(k), adm = ADMIN.indexOf(fn) >= 0;
+    return new Proxy(h, { get: function (t, k) { if (k in t) return t[k]; return function () { var a = [].slice.call(arguments), fn = String(k), adm = ADMIN.indexOf(fn) >= 0 || OWNER.indexOf(fn) >= 0;
       call(fn, a).then(function (d) {
         // من غير تبويبات CEO: البوابة الحالية بتفتح صفحة التسويق — نفس السلوك هنا
         if (fn === 'portalCeo' && d && d.__denied === 'no_tabs' && PAGE !== 'mos.html') { location.replace('mos.html' + location.search + location.hash); return; }
