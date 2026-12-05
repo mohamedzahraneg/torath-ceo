@@ -573,24 +573,16 @@ function mgModel(D, k, f, e) {
   var fee = col(11), fac = col(12), ops = col(30), wa = col(36);
   var tot = function (k) { var L = [fee[k], fac[k], ops[k], wa[k]]; return L.some(function (x) { return x === null; }) ? null : L.reduce(function (a, x) { return a + x; }, 0); };
   out.ship = { fee: fee, fac: fac, ops: ops, wa: wa, tot: { c: tot('c'), o: tot('o') } }; out.ship.tot.dl = mgDelta_(out.ship.tot.c, out.ship.tot.o);
-  // 8) المنصرف من المنتجات — نفس تعريف «المخزن»: اتسلّم × السعر الأساسي، وبعد الخصم = نصيب الصنف من إجمالي الطلب. البيانات دي شهرية بس
-  var I = D.inv, wholeMonth = f.slice(0, 7) === e.slice(0, 7) && f.slice(8) === '01' && (e === mgIso_(new Date(+e.slice(0, 4), +e.slice(5, 7), 0)) || e === mgIso_(new Date()));
-  if (!I || !I.items || !I.months) out.prods = { na: 'nodata' };
-  else if (!wholeMonth && Array.isArray(D.invd) && D.invd.length && f >= MG.START) { // يوم بيوم: نفس التعريف (اتسلّم وقيمته بعد الخصم بيوم خروجه) من «بيانات المنصرف يومي»
-    var PX = {}, G = {}; I.items.forEach(function (x) { PX[x.n] = Number(x.p); });
-    D.invd.forEach(function (x) { if (!mgIn_(x, f, e)) return; var g = G[x[1]] || (G[x[1]] = { q: 0, net: 0 }); g.q += Number(x[2]) || 0; g.net += Number(x[3]) || 0; });
-    var rows1 = Object.keys(G).filter(function (k) { return G[k].q; }).map(function (k) { var p = PX[k], base = isFinite(p) && p > 0 ? G[k].q * p : null; return { n: k, q: G[k].q, p: base === null ? null : p, base: base, net: G[k].net, disc: base === null ? null : base - G[k].net }; });
+  // 8) المنصرف = اللي اتسلّم لشركة الشحن بس يوم بيوم (05/12 المالك: من غير المناديب، ومن غير «طلب شحن جديد» اللي لسه في المخزن)
+  //    من «بيانات المنصرف يومي» 4–6: [قطع، قيمتها بعد الخصم (نصيب الصنف من إجمالي الطلب)، اتسلّم منها للعميل]. القيمة الأساسية = القطع × السعر الأساسي
+  var I = D.inv;
+  if (!I || !I.items || !Array.isArray(D.invd) || !D.invd.length || f < MG.START) out.prods = { na: 'nodata' };
+  else { var PX = {}, G = {}; I.items.forEach(function (x) { PX[x.n] = Number(x.p); });
+    D.invd.forEach(function (x) { if (!mgIn_(x, f, e)) return; var g = G[x[1]] || (G[x[1]] = { q: 0, net: 0, del: 0 }); g.q += Number(x[4]) || 0; g.net += Number(x[5]) || 0; g.del += Number(x[6]) || 0; });
+    var rows1 = Object.keys(G).filter(function (k) { return G[k].q; }).map(function (k) { var p = PX[k], base = isFinite(p) && p > 0 ? G[k].q * p : null; return { n: k, q: G[k].q, del: G[k].del, p: base === null ? null : p, base: base, net: G[k].net, disc: base === null ? null : base - G[k].net }; });
     rows1.sort(function (a, b) { return (b.base || 0) - (a.base || 0); });
-    var T1 = { q: 0, base: 0, net: 0, disc: 0, miss: 0 }; rows1.forEach(function (r) { T1.q += r.q; T1.net += r.net; if (r.base === null) T1.miss++; else { T1.base += r.base; T1.disc += r.disc; } });
+    var T1 = { q: 0, del: 0, base: 0, net: 0, disc: 0, miss: 0 }; rows1.forEach(function (r) { T1.q += r.q; T1.del += r.del; T1.net += r.net; if (r.base === null) T1.miss++; else { T1.base += r.base; T1.disc += r.disc; } });
     out.prods = { m: null, rows: rows1, t: T1 }; }
-  else if (!wholeMonth) out.prods = { na: 'monthly' };
-  else { var A = I.months[f.slice(0, 7)] || null, rows = [];
-    if (!A) out.prods = { na: 'nodata' };
-    else { I.items.forEach(function (x, j) { var a = A[j] || [0, 0, 0, 0]; if (!a[2]) return; var p = Number(x.p), base = isFinite(p) && p > 0 ? a[2] * p : null;
-        rows.push({ n: x.n, q: a[2], p: base === null ? null : p, base: base, net: a[3], disc: base === null ? null : base - a[3] }); });
-      rows.sort(function (a, b) { return (b.base || 0) - (a.base || 0); });
-      var T = { q: 0, base: 0, net: 0, disc: 0, miss: 0 }; rows.forEach(function (r) { T.q += r.q; T.net += r.net; if (r.base === null) T.miss++; else { T.base += r.base; T.disc += r.disc; } });
-      out.prods = { m: f.slice(0, 7), rows: rows, t: T }; } }
   // 9) التوريدات النقدية يوم بيوم: اليدوي من «الحسابات» (fd 42–45: كاش، انستا باي، محفظة، تاني) + التحويلات التلقائية (cash.deps: [اليوم، الصافي، ...]).
   // التحويلات التلقائية متاحة من (cash.at − 7 أيام) بس → أي يوم قبلها خانته null ومش بتتحسب صفر، والإجمالي بيتعلّم ناقص.
   var auto0 = C && C.at ? mgAdd_(String(C.at).slice(0, 10), -7) : null, AU = {};
@@ -654,7 +646,7 @@ function mgMore(D, M, k, f, e, X, today) {
   if (tk) { var all = 0, ok = 0; Object.keys(tk).forEach(function (kk) { all += Number(tk[kk]) || 0; if (/الصيغة الجديدة/.test(kk) && !/محتاجة/.test(kk)) ok += Number(tk[kk]) || 0; }); out.mkt.track = all ? ok / all : null; } else out.mkt.track = null;
   // المنتجات: المخزون الحالي (المتاح) + نسبة المساهمة + أكتر مبيعاً + قرب يخلص (المتاح ≤ اللي اتصرف منه في آخر 7 أيام)
   var I = D.inv, P = X.prods, AV = {}; if (I && I.items) I.items.forEach(function (x) { AV[x.n] = x.avail === null || x.avail === undefined ? null : Number(x.avail); });
-  var w7 = {}; if (Array.isArray(D.invd)) D.invd.forEach(function (x) { if (x[0] >= mgAdd_(today, -6) && x[0] <= today) w7[x[1]] = (w7[x[1]] || 0) + (Number(x[2]) || 0); });
+  var w7 = {}; if (Array.isArray(D.invd)) D.invd.forEach(function (x) { if (x[0] >= mgAdd_(today, -6) && x[0] <= today) w7[x[1]] = (w7[x[1]] || 0) + (Number(x[7]) || 0); }); // 05/12: الخارج من المخزن كله
   if (P && P.rows) { var tn = P.t.net, top = P.rows.slice().sort(function (a, b) { return b.q - a.q; }).slice(0, 3).map(function (r) { return r.n; });
     P.rows.forEach(function (r) { r.stock = r.n in AV ? AV[r.n] : null; r.share = tn ? r.net / tn : null; r.top = top.indexOf(r.n) >= 0; r.low = r.stock !== null && (r.stock <= 0 || (w7[r.n] && r.stock <= w7[r.n])); }); }
   out.low = I && I.items ? I.items.filter(function (x) { return x.avail !== null && x.avail !== undefined && (x.avail <= 0 || (w7[x.n] && x.avail <= w7[x.n])); }).map(function (x) { return { n: x.n, a: x.avail, w: w7[x.n] || 0 }; }) : null;
@@ -707,11 +699,11 @@ function mgLife(D, f, e, today) {
   var other = L.filter(function (o) { return !map.hasOwnProperty(o.st); });
   return { tot: tot, S: out, other: other.length, otherSt: other.map(function (o) { return o.st; }).filter(function (x, i, a) { return a.indexOf(x) === i; }) };
 }
-// 2) توقع نفاد المخزون: المتاح ÷ متوسط المنصرف اليومي (آخر 7 أيام، ولو صفر آخر 30). أقل من 3 قطع في 30 يوم = «حركة مش كفاية» من غير توقع
+// 2) توقع نفاد المخزون: المتاح ÷ متوسط صافي الخارج من المخزن يومياً (شركة الشحن + المندوب − اللي رجع) (آخر 7 أيام، ولو صفر آخر 30). أقل من 3 قطع في 30 يوم = «حركة مش كفاية» من غير توقع
 function mgStock(D, today) {
   var I = D && D.inv && D.inv.items, Q = D && D.invd; if (!Array.isArray(I) || !Array.isArray(Q) || !Q.length) return null;
   var first = Q.reduce(function (a, r) { return !a || r[0] < a ? r[0] : a; }, ''), s7 = {}, s30 = {}, cov = Math.min(30, Math.max(1, mgAge_(first, today)));
-  Q.forEach(function (r) { var g = mgAge_(r[0], today); if (g < 1) return; if (g <= 7) s7[r[1]] = (s7[r[1]] || 0) + (Number(r[2]) || 0); if (g <= 30) s30[r[1]] = (s30[r[1]] || 0) + (Number(r[2]) || 0); });
+  Q.forEach(function (r) { var g = mgAge_(r[0], today); if (g < 1) return; var q = (Number(r[7]) || 0) - (Number(r[8]) || 0); if (g <= 7) s7[r[1]] = (s7[r[1]] || 0) + q; if (g <= 30) s30[r[1]] = (s30[r[1]] || 0) + q; }); // 05/12: الصافي الخارج من المخزن (كله ناقص اللي رجع)
   var rows = I.filter(function (x) { return x && x.n; }).map(function (x) { var a = Number(x.avail), q7 = s7[x.n] || 0, q30 = s30[x.n] || 0, a7 = q7 / Math.min(7, cov), a30 = q30 / cov, rate = a7 > 0 ? a7 : a30;
     var ok = isFinite(a) && q30 >= 3 && rate > 0, days = ok ? Math.max(0, a) / rate : null, st = !isFinite(a) ? 'na' : a <= 0 ? 'red' : !ok ? 'idle' : days <= 3 ? 'red' : days <= 7 ? 'orange' : days <= 14 ? 'yellow' : 'green';
     var dt = null; if (days !== null) { var t = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) + Math.floor(days) * 864e5); dt = t.toISOString().slice(0, 10); }
@@ -872,12 +864,12 @@ function mgLifeUI(f, e, today) {
   return h + '<p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="المراحل هي حالات الطلب الموجودة في النظام، وكل طلب محسوب مرة واحدة في حالته دلوقتي. «متأخر»: قيد الشحن أكتر من 3 أيام من يوم الإرسال لشركة الشحن (ولو مش متسجل: أكتر من 5 أيام من يوم الطلب)، جديد أكتر من يوم، متأكد أو جاهز للشحن أكتر من يومين من يوم الطلب — لأن النظام مش بيسجل وقت دخول المراحل دي. اضغط على أي مرحلة تشوف طلباتها.">حالات النظام الفعلية، والطلب في مرحلة واحدة. «متأخر» قيد الشحن: من يوم الإرسال.</p></section>';
 }
 function mgStockUI(today) {
-  var Z = mgStock(D, today), h = '<section class="sec"><div class="sh"><h2>توقع نفاد المخزون</h2><span class="sub">المتوسط من المنصرف الفعلي لحد امبارح</span></div>';
+  var Z = mgStock(D, today), h = '<section class="sec"><div class="sh"><h2>توقع نفاد المخزون</h2><span class="sub">المتوسط من صافي الخارج من المخزن لحد امبارح</span></div>';
   if (!Z) return h + '<p class="msg">بيانات المخزون أو المنصرف مش متاحة دلوقتي.</p></section>';
   var ST = { red: ['bad', '3 أيام أو أقل'], orange: ['wn', '4–7 أيام'], yellow: ['wn', '8–14 يوم'], green: ['ok', 'أكتر من 14 يوم'], idle: ['inf', 'حركة مش كفاية للتوقع'], na: ['inf', 'الرصيد مش متاح'] }, CL = { red: 'var(--red)', orange: '#d9822b', yellow: '#c9a227', green: 'var(--teal)', idle: 'var(--muted)', na: 'var(--muted)' };
   return h + '<div class="tw cd"><table class="t"><thead><tr><th scope="col" class="st">المنتج</th><th scope="col" class="e">المتاح دلوقتي</th><th scope="col" class="e">متوسط يومي (7 أيام)</th><th scope="col" class="e">متوسط يومي (' + (Z.cov < 30 ? Z.cov + ' يوم' : '30 يوم') + ')</th><th scope="col" class="e">يكفي كام يوم</th><th scope="col">يخلص يوم (تقديري)</th><th scope="col">الحالة</th></tr></thead><tbody>'
     + Z.rows.map(function (r) { var x = ST[r.st]; return '<tr><td class="b st"><span class="dm" style="color:' + CL[r.st] + '"></span> ' + esc(r.n) + '</td><td class="e">' + (r.avail === null ? '—' : n(r.avail)) + '</td><td class="e">' + r.a7.toFixed(1) + '</td><td class="e">' + r.a30.toFixed(1) + '</td><td class="e b">' + (r.avail !== null && r.avail <= 0 ? '0' : r.days === null ? '—' : r.days.toFixed(1)) + '</td><td>' + (r.date && (r.days !== null || r.avail <= 0) ? (r.avail <= 0 ? 'نفد' : '~ ' + dlab(r.date)) : '—') + '</td><td><span class="pill ' + (r.avail !== null && r.avail <= 0 ? 'bad' : x[0]) + '">' + (r.avail !== null && r.avail <= 0 ? 'نفد فعلاً' : x[1]) + '</span></td></tr>'; }).join('')
-    + '</tbody></table></div><p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="«يخلص يوم» تقدير مش وعد. يكفي كام يوم = المتاح فعلياً ÷ متوسط المنصرف الفعلي اليومي لآخر 7 أيام (ولو مفيش منصرف فيهم، آخر 30 يوم). أقل من 3 قطع في 30 يوم = «حركة مش كفاية» من غير توقع. المرتب الأول هو الأحوج للإنتاج.">«يخلص يوم» تقديري: المتاح ÷ متوسط المنصرف الفعلي اليومي.</p></section>';
+    + '</tbody></table></div><p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="«يخلص يوم» تقدير مش وعد. يكفي كام يوم = المتاح فعلياً ÷ متوسط صافي الخارج من المخزن يومياً (شركة الشحن والمندوب ناقص اللي رجع) لآخر 7 أيام (ولو مفيش خارج فيهم، آخر 30 يوم). أقل من 3 قطع في 30 يوم = «حركة مش كفاية» من غير توقع. المرتب الأول هو الأحوج للإنتاج.">«يخلص يوم» تقديري: المتاح ÷ متوسط صافي الخارج من المخزن يومياً (شركة الشحن والمندوب ناقص اللي رجع).</p></section>';
 }
 function mgGovUI(f, e) {
   var Z = mgGov(D, f, e), h = '<section class="pn"><div class="sh"><h2>أداء المحافظات</h2><span class="sub">' + rlab(f, e) + ' · الطلبات الأساسية من غير طلبات المتابعة</span></div>';
@@ -936,15 +928,14 @@ function mgChart(f, e) {
 }
 var MGS = 'v';
 function mgProds(Q, f, e) {
-  var h = '<section class="sec"><div class="sh"><h2>المنصرف وأداء المنتجات</h2><span class="sub">' + (Q.m ? invMon(Q.m) : rlab(f, e)) + '</span></div>';
-  if (Q.na === 'monthly') return h + '<p class="msg">التفصيل بالمنتج بيتعرض بالشهر. اختار «الشهر الحالي».</p></section>';
-  if (Q.na) return h + '<p class="msg">بيانات المنصرف مش متاحة دلوقتي.</p></section>';
-  if (!Q.rows.length) return h + '<p class="msg">مفيش منصرف في الفترة دي.</p></section>';
+  var h = '<section class="sec"><div class="sh"><h2>المنصرف لشركة الشحن</h2><span class="sub">' + (Q.m ? invMon(Q.m) : rlab(f, e)) + '</span></div>';
+    if (Q.na) return h + '<p class="msg">بيانات المنصرف مش متاحة دلوقتي.</p></section>';
+  if (!Q.rows.length) return h + '<p class="msg">مفيش قطع اتسلّمت لشركة الشحن في الفترة دي.</p></section>';
   var R = Q.rows.slice().sort(function (a, b) { return MGS === 'q' ? b.q - a.q : MGS === 's' ? (a.stock === null ? 1e9 : a.stock) - (b.stock === null ? 1e9 : b.stock) : (b.net - a.net); });
   h += '<div class="seg mgps noprint" role="group" aria-label="الترتيب" style="margin-bottom:8px">' + [['v', 'بالقيمة'], ['q', 'بالكمية'], ['s', 'بالمخزون']].map(function (x) { return '<button type="button" data-o="' + x[0] + '" aria-pressed="' + (MGS === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
-  return h + '<div class="tw cd"><table class="t"><thead><tr><th scope="col" class="st">المنتج</th><th scope="col" class="e">الكمية المنصرفة</th><th scope="col" class="e">قيمة الوحدة</th><th scope="col" class="e">إجمالي القيمة</th><th scope="col" class="e">قيمة الخصم</th><th scope="col" class="e">الصافي</th><th scope="col" class="e">المخزون الحالي</th><th scope="col" style="width:14%">من المبيعات</th></tr></thead><tbody>'
-    + R.map(function (r) { return '<tr><td class="b st">' + esc(r.n) + (r.top ? ' <span class="pill ok">الأكتر مبيعاً</span>' : '') + (r.low ? ' <span class="pill bad">' + (r.stock <= 0 ? 'خلص' : 'قرب يخلص') + '</span>' : '') + '</td><td class="e">' + n(r.q) + '</td><td class="e">' + mgV(r.p, '') + '</td><td class="e b">' + mgV(r.base, '') + '</td><td class="e">' + mgV(r.disc, '') + '</td><td class="e b">' + n(r.net) + '</td><td class="e">' + (r.stock === null || r.stock === undefined ? '—' : n(r.stock)) + '</td><td>' + (r.share === null || r.share === undefined ? '—' : shbar(r.share)) + '</td></tr>'; }).join('')
-    + '<tr class="tot"><td>الإجمالي</td><td class="e">' + n(Q.t.q) + '</td><td></td><td class="e">' + n(Q.t.base) + '</td><td class="e">' + n(Q.t.disc) + '</td><td class="e">' + n(Q.t.net) + '</td><td></td><td>' + pc(1) + '</td></tr></tbody></table></div>'
+  return h + '<div class="tw cd"><table class="t"><thead><tr><th scope="col" class="st">المنتج</th><th scope="col" class="e">اتسلّم لشركة الشحن</th><th scope="col" class="e">اتسلّم منه للعميل</th><th scope="col" class="e">قيمة الوحدة</th><th scope="col" class="e">إجمالي القيمة</th><th scope="col" class="e">قيمة الخصم</th><th scope="col" class="e">الصافي</th><th scope="col" class="e">المخزون الحالي</th><th scope="col" style="width:14%">من المبيعات</th></tr></thead><tbody>'
+    + R.map(function (r) { return '<tr><td class="b st">' + esc(r.n) + (r.top ? ' <span class="pill ok">الأكتر مبيعاً</span>' : '') + (r.low ? ' <span class="pill bad">' + (r.stock <= 0 ? 'خلص' : 'قرب يخلص') + '</span>' : '') + '</td><td class="e">' + n(r.q) + '</td><td class="e">' + n(r.del) + '</td><td class="e">' + mgV(r.p, '') + '</td><td class="e b">' + mgV(r.base, '') + '</td><td class="e">' + mgV(r.disc, '') + '</td><td class="e b">' + n(r.net) + '</td><td class="e">' + (r.stock === null || r.stock === undefined ? '—' : n(r.stock)) + '</td><td>' + (r.share === null || r.share === undefined ? '—' : shbar(r.share)) + '</td></tr>'; }).join('')
+    + '<tr class="tot"><td>الإجمالي</td><td class="e">' + n(Q.t.q) + '</td><td class="e">' + n(Q.t.del) + '</td><td></td><td class="e">' + n(Q.t.base) + '</td><td class="e">' + n(Q.t.disc) + '</td><td class="e">' + n(Q.t.net) + '</td><td></td><td>' + pc(1) + '</td></tr></tbody></table></div>'
     + (Q.t.miss ? alert('wn', n(Q.t.miss) + ' صنف سعره مش متسجل، فمش داخل في إجمالي القيمة والخصم.') : '') + '</section>';
 }
 // الضغط على أي كارت بيفتح الصفحة المرتبطة بنفس الفترة
