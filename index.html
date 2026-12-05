@@ -616,6 +616,8 @@ function mgSeries(D, f, e, g) { // الرسم: يوم/أسبوع (من السب�
   days.forEach(function (x) { put(x[0], 'orders', x[2]); put(x[0], 'ret', x[7]); put(x[0], 'can', x[8]); });
   return Object.keys(B).sort().map(function (k) { return Object.assign({ k: k }, B[k]); });
 }
+// متأخر = لسه في الطريق بعد 3 أيام من الإرسال (90% من شحنات نوفمبر اتسلّمت في 3 أيام أو أقل). أقدم من 30 يوم = محتاجة مراجعة، مش بتتحسب متأخرة
+var MG_LATE_D = 3, MG_STALE_D = 30;
 function mgMore(D, M, k, f, e, X, today) {
   var out = {}, q = [X.qf, X.qe], fd = D.fd, days = D.days, C = D.cash;
   // المستحقات — نفس حسبة «الفلوس فين دلوقتي»: المؤكد (في المحفظة ومتحدد له توريد + اتحصّل ولسه مانزلش) منفصل عن المتوقع (اتسلّم ولسه مش في الكشف + مع المندوب)
@@ -629,6 +631,16 @@ function mgMore(D, M, k, f, e, X, today) {
   // كفاءة التشغيل: نفس نسب «الحسابات» (مجموعة الطلبات بيوم الطلب: 19 الكل، 20 اتسلّم، 21 اتلغى، 22 مرتجع)
   var R = function (a, b) { var t = mgSum_(fd, a, b, 19); if (t === null) return null; var g = function (i) { return mgSum_(fd, a, b, i); }; return { n: t, del: t ? g(20) / t : null, can: t ? g(21) / t : null, ret: t ? g(22) / t : null, open: t ? g(23) / t : null }; };
   out.eff = { c: R(f, e), o: R(q[0], q[1]), conf: null, dur: null, late: null };
+  // 05/12 (المالك: «شغلهم»): من D.eff اللي الخادم بيجمّعه (أعداد بس، مفيش بيانات عملاء). مفيش بيانات = null (مش صفر)
+  var EF = D.eff; if (EF) {
+    var sr = function (m, a, b) { var n = 0, s = 0, any = false; Object.keys(m || {}).forEach(function (d) { if (d >= a && d <= b) { any = true; n += Number(m[d][0]) || 0; s += Number(m[d][1]) || 0; } }); return any ? [n, s] : null; };
+    var rt = function (x) { return x && x[0] ? x[1] / x[0] : null; };
+    out.eff.conf = rt(sr(EF.od, f, e)); out.eff.confO = rt(sr(EF.od, q[0], q[1]));   // الطلبات المؤكدة ÷ كل الطلبات (بتاريخ الطلب)
+    out.eff.dur = rt(sr(EF.dd, f, e)); out.eff.durO = rt(sr(EF.dd, q[0], q[1]));     // متوسط أيام التسليم (شركة الشحن، بتاريخ التسليم)
+    if (EF.tr && today) { var dd = function (a) { return Math.round((Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5); }, lt = 0, old = 0;
+      Object.keys(EF.tr).forEach(function (d) { var g = dd(d), c = Number(EF.tr[d]) || 0; if (g > MG_LATE_D && g <= MG_STALE_D) lt += c; else if (g > MG_STALE_D) old += c; });
+      out.eff.late = lt; out.eff.stale = old; }
+  }
   // متوسط تكلفة الشحن للطلب = رسوم الشحن ÷ الشحنات (fd 29، نفس «تكلفة الطلب الواحد» في الحسابات)
   var sh = mgSum_(fd, f, e, 29); out.shipAvg = X.ship.tot.c !== null && sh ? X.ship.tot.c / sh : null;
   // التسويق: صرف الفترة من «يومي» (ميتا أوتوماتيك)، والطلبات الحقيقية = الطلبات الجديدة من غير المكرر، والمستهدف 60–100 في اليوم
@@ -728,10 +740,12 @@ function mgPage() {
   // 4) رسوم الشحن  5) كفاءة التشغيل
   var E = Y.eff, pr = function (c, o, good) { if (c === null || c === undefined) return '<b>مش متاح</b>'; var d = o === null || o === undefined ? null : (c - o) * 100, up = d !== null && d > 0, ok = up === (good !== false); return '<b>' + pc(c) + '</b>' + (d === null || Math.abs(d) < 0.05 ? '' : ' <span class="' + (ok ? 'mgup' : 'mgdn') + '">' + (up ? '▲' : '▼') + Math.abs(d).toFixed(1) + '</span>'); };
   h += grid('الشحن والتشغيل', [
-    mgCard('fin', 'رسوم الشحن', mgV(P.tot.c), 'متوسط للطلب ' + (Y.shipAvg === null ? 'مش متاح' : n(Y.shipAvg) + ' ج'), mgD(P.tot, false, lab, 1)),
+    mgCard('fin', 'رسوم الشحن', mgV(P.tot.c), '', mgD(P.tot, false, lab, 1)),
     '<div class="k mgk mgw" data-go="fin" role="button" tabindex="0" aria-label="كفاءة التشغيل — افتح التفاصيل"><p class="kl">كفاءة التشغيل' + (E.c ? ' · ' + n(E.c.n) + ' طلب' : '') + '</p><div class="mge">'
       + '<div><span class="sub">نسبة التسليم</span>' + pr(E.c && E.c.del, E.o && E.o.del, true) + '</div><div><span class="sub">نسبة المرتجع</span>' + pr(E.c && E.c.ret, E.o && E.o.ret, false) + '</div><div><span class="sub">نسبة الإلغاء</span>' + pr(E.c && E.c.can, E.o && E.o.can, false) + '</div>'
-      + '<div><span class="sub">لسه مفتوح</span>' + pr(E.c && E.c.open, null) + '</div><div><span class="sub">الطلبات المؤكدة</span><b>مش متاح</b></div><div><span class="sub">متوسط مدة التسليم</span><b>مش متاح</b></div><div><span class="sub">الطلبات المتأخرة</span><b>مش متاح</b></div></div></div>'
+      + '<div><span class="sub">لسه مفتوح</span>' + pr(E.c && E.c.open, null) + '</div><div><span class="sub">الطلبات المؤكدة</span>' + pr(E.conf, E.confO, true) + '</div>'
+      + '<div><span class="sub">متوسط مدة التسليم</span>' + (E.dur === null || E.dur === undefined ? '<b>مش متاح</b>' : '<b>' + E.dur.toFixed(1) + ' يوم</b>' + (E.durO === null || E.durO === undefined || Math.abs(E.dur - E.durO) < 0.05 ? '' : ' <span class="' + (E.dur < E.durO ? 'mgup' : 'mgdn') + '">' + (E.dur > E.durO ? '▲' : '▼') + Math.abs(E.dur - E.durO).toFixed(1) + '</span>')) + '</div>'
+      + '<div><span class="sub">الطلبات المتأخرة · دلوقتي</span>' + (E.late === null || E.late === undefined ? '<b>مش متاح</b>' : '<b>' + n(E.late) + ' شحنة</b>' + (E.stale ? '<span class="sub">' + n(E.stale) + ' أقدم من 30 يوم محتاجة مراجعة</span>' : '')) + '</div></div></div>'
   ]);
   // 6) التسويق والمستهدف
   var K = Y.mkt, tg = K.target === null ? null : Math.min(K.target, 100 / 60);
