@@ -50,11 +50,16 @@
     });
   }
   // مسح الجلسة من الصفحة: التوكن من الذاكرة + قفل الدخول التلقائي + مسح محتوى الصفحة (أي أرقام كانت معروضة).
-  function wipe(msg) {
+  // 05/12 (P0): بيتنادى بس في الخروج الفعلي أو الرفض المؤكد (الحساب مش في القائمة/موقوف) — عمره ما يتنادى على انتهاء جلسة أو مشكلة اتصال.
+  function wipe(msg, again) {
     tok = null; exp = 0; iat = 0; keep('');
     try { var GA = window.google && window.google.accounts; GA && GA.id && GA.id.disableAutoSelect(); } catch (x) {}
-    document.body.innerHTML = '<div dir="rtl" style="font:16px system-ui;padding:40px;color:#24235c">' + (msg || 'اتسجل خروجك.') + '</div>'; signIn(msg ? msg + ' — ادخل بحساب تاني مسموح له.' : '');
+    document.body.innerHTML = '<div dir="rtl" style="font:16px system-ui;padding:40px;color:#24235c">' + (msg || 'اتسجل خروجك.') + '</div>'; signIn(again || (msg ? msg + ' — ادخل بحساب تاني مسموح له.' : ''));
   }
+  // الجلسة انتهت ومعرفناش نجددها لوحدنا: نطلب دخول تاني برسالة واضحة، من غير مسح الصفحة ومن غير قفل الدخول التلقائي (مش رفض)
+  function sessionLost() { tok = null; exp = 0; iat = 0; keep(''); signIn('الجلسة انتهت — ادخل تاني بحساب جوجل علشان تكمّل.'); }
+  // تجديد صامت قبل ما التوكن يخلص (توكن جوجل عمره ساعة): دخول جوجل التلقائي بيدي توكن جديد من غير أي ضغطة
+  function renew() { if (out || gisState !== 2) return; var GA = window.google && window.google.accounts && window.google.accounts.id; if (!GA) return; try { GA.prompt(); } catch (x) {} }
   // خروج: كمان بيلغي على الخادم كل توكنات المستخدم ده اللي اتعملت قبل اللحظة دي (على كل الأجهزة).
   function logout() {
     var t = tok, done = function () { out = true; wipe('اتسجل خروجك.'); };
@@ -69,7 +74,13 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, tok: t || tok, n: n || '' }) })
       .then(function (r) { if (!r.ok) throw new Error('server'); return r.json(); });
   }
-  var RETRY = { expired: 1, revoked: 1, reauth: 1 };
+  // 05/12 (P0): تصنيف ردود الخادم — «مرفوض» بس للرفض المؤكد. أي كود تاني عمره ما يخرّج المستخدم.
+  var DEFINITIVE = { not_allowed: 1, disabled: 1, no_admin_configured: 1 };   // الحساب نفسه مش مسموح له (متأكدين)
+  var SESSION = { expired: 1, reauth: 1, no_identity: 1 };                    // التوكن خلص/مش صالح → تجديد، مش رفض
+  var TRANSIENT = { rate: 1, busy: 1, slow_down: 1, server: 1 };               // ضغط أو اتصال مؤقت → إعادة محاولة، مش رفض
+  var RETRY = SESSION; // (اسم قديم — بيستخدمه فحص السحب الدوري)
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function online() { return new Promise(function (r) { if (typeof navigator === 'undefined' || navigator.onLine !== false || !window.addEventListener) return r(); window.addEventListener('online', function f() { window.removeEventListener('online', f); r(); }); }); }
   function call(fn, args, tries) {
     tries = tries || 0;
     if (READ.indexOf(fn) < 0 && ADMIN.indexOf(fn) < 0) return Promise.reject(new Error('غير متاح من الدومين'));
@@ -79,9 +90,15 @@
       .then(function () { return write ? post('aclNonce', []).then(function (r) { if (r && r.nonce) return { n: r.nonce }; return { d: r }; }) : { n: '' }; })
       .then(function (x) { return x.d ? x.d : post(fn, args, x.n); })
       .then(function (d) {
-        if (d && RETRY[d.__denied] && tries < 2) { tok = null; if (d.__denied === 'reauth') wantFresh = true; return call(fn, args, tries + 1); }
+        // طلب «تحديث فوري» اتكرر بسرعة (مثلاً الحساب مفتوح على جهازين): نجيب آخر بيانات من غير «فوري» بدل الرفض
+        if (d && d.__denied === 'slow_down' && fn === 'portalCeo' && args[0] === true && tries < 2) return call(fn, [false].concat(args.slice(1)), tries + 1);
+        if (d && SESSION[d.__denied] && tries < 2) { tok = null; if (d.__denied === 'reauth') wantFresh = true; return call(fn, args, tries + 1); }
+        if (d && TRANSIENT[d.__denied] && tries < 2) return wait(3000 * (tries + 1)).then(function () { return call(fn, args, tries + 1); });
         if (d && typeof d === 'object') { if ('__base' in d) d.__base = BASE; if (fn === 'aclGet' && 'base' in d) d.base = BASE; }
         return d;
+      }, function (e) { // النت فصل أو الخادم ماردّش: نستنى النت يرجع ونحاول تاني مرتين، وبعدين نرجّع خطأ اتصال (الصفحة بتفضل بآخر بيانات)
+        if (tries < 2) return online().then(function () { return wait(2000 * (tries + 1)); }).then(function () { return call(fn, args, tries + 1); });
+        throw e;
       });
   }
   var DENY_AR = { not_allowed: 'الحساب ده مش مسموح له.', disabled: 'الحساب ده اتوقف.', admin_off: 'إدارة الصلاحيات من الدومين مقفولة.', no_identity: 'لازم تدخل بحساب جوجل معتمد.', rate: 'طلبات كتير — استنى دقيقة.', busy: 'الخادم مشغول — حاول تاني.', bad_nonce: 'العملية اتلغت — حاول تاني.', reauth: 'لازم تأكيد دخول جديد قبل الحفظ.' };
@@ -95,8 +112,11 @@
         // من غير تبويبات CEO: البوابة الحالية بتفتح صفحة التسويق — نفس السلوك هنا
         if (fn === 'portalCeo' && d && d.__denied === 'no_tabs' && PAGE !== 'mos.html') { location.replace('mos.html' + location.search + location.hash); return; }
         // 04/12: أي رفض نهائي (حساب مش في القائمة/موقوف/من غير هوية) = الصفحة تتمسح كلها ومايدخلش أصلاً — مش صفحة فاضية
-        if (!adm && d && d.__denied && d.__denied !== 'no_tabs') { wipe(DENY_AR[d.__denied] || 'مرفوض.'); return; }
-        if (adm && d && d.__denied) { if (fn === 'aclGet') { wipe(DENY_AR[d.__denied] || 'مرفوض.'); return; } if (fail) fail(new Error(DENY_AR[d.__denied] || 'مرفوض.'), uo); return; }
+        if (!adm && d && DEFINITIVE[d.__denied]) { wipe(DENY_AR[d.__denied] || 'الحساب ده مش مسموح له.'); return; }
+        if (d && d.__denied === 'revoked') { out = true; wipe('اتسجل خروجك من جهاز تاني.', 'ادخل تاني بحساب جوجل.'); return; }
+        if (!adm && d && SESSION[d.__denied]) { sessionLost(); if (fail) fail(new Error('الجلسة انتهت'), uo); return; }
+        if (!adm && d && d.__denied && d.__denied !== 'no_tabs') { if (fail) fail(new Error(DENY_AR[d.__denied] || 'الخادم مشغول — حاول تاني.'), uo); return; } // مؤقت: الصفحة بتفضل بآخر بيانات
+        if (adm && d && d.__denied) { if (fn === 'aclGet' && (DEFINITIVE[d.__denied] || d.__denied === 'admin_off')) { wipe(DENY_AR[d.__denied] || 'الحساب ده مش مسموح له.'); return; } if (SESSION[d.__denied]) sessionLost(); if (fail) fail(new Error(DENY_AR[d.__denied] || 'الخادم مشغول — حاول تاني.'), uo); return; }
         if (adm && d && (d.__fail || d.__err)) { if (fail) fail(new Error(d.__fail || 'الخادم مش متاح دلوقتي.'), uo); return; }
         if (ok) ok(d, uo);
       }, function (e) { if (fail) fail(e instanceof Error ? e : new Error('الخادم مش بيرد'), uo); }); }; } });
@@ -106,7 +126,11 @@
   function attach() { var G = window.google = window.google || {}; if (G.script !== SCRIPT) G.script = SCRIPT; }
   attach();
   // سحب الصلاحية أثناء الجلسة: نداء صلاحية كل دقيقة؛ أي رفض = مسح الصفحة فوراً (كل الصفحات، حتى صفحة الصلاحيات)
-  setInterval(function () { if (!tok) return; call('portalPing', [new URLSearchParams(location.search).get('as') || '']).then(function (d) { if (d && d.__denied && !RETRY[d.__denied]) wipe('الصلاحية اتسحبت أو الجلسة انتهت.'); }, function () {}); }, 60000);
+  setInterval(function () { if (!tok) return; call('portalPing', [new URLSearchParams(location.search).get('as') || '']).then(function (d) { if (d && DEFINITIVE[d.__denied]) wipe('الصلاحية اتسحبت.'); else if (d && d.__denied === 'revoked') { out = true; wipe('اتسجل خروجك من جهاز تاني.', 'ادخل تاني بحساب جوجل.'); } }, function () {}); }, 60000);
+  // 05/12 (P0): تجديد التوكن قبل ما يخلص بـ5 دقايق، وبعد رجوع الموبايل من النوم أو رجوع النت (من غير ما نستنى نداء يفشل)
+  setInterval(function () { if (tok && exp - now() < 300) renew(); }, 60000);
+  function wake() { if (document.visibilityState === 'hidden' || out) return; if (tok && exp - now() < 300) renew(); }
+  document.addEventListener('visibilitychange', wake); if (window.addEventListener) { window.addEventListener('online', wake); window.addEventListener('pageshow', wake); }
   document.addEventListener('DOMContentLoaded', logoutBtn);
   if (typeof module !== 'undefined') module.exports = { runner: runner, loc: loc, call: call, _set: function (t) { setTok(t); }, _cfg: CFG, _base: BASE, _logout: logout };
 })();

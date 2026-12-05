@@ -3,19 +3,19 @@
   "index.html": {
    "source": "Ceo.html",
    "source_sha256": "bd82f2e1045fbe7c857e6def17a8ec2afc3b3e6a5d48a2ee5ce70c304630e84c",
-   "out_sha256": "665a3876f2e775efdcb80877e66b7633851e784fbd70ceb1b1419b4cce1d40c7"
+   "out_sha256": "c848d6cee791b5de6247f32335352567c0497b0e5c686aefe74379f6ec50f553"
   },
   "mos.html": {
    "source": "Mos.html",
    "source_sha256": "9c8fb6aca3be8975bd67add01aa9681b2d12cc7145c11fcd9729bf48043dfd53",
-   "out_sha256": "c813abe1aa1b1b5744fde585722cc22a40d86d9f8e55b1908baee7f7a8d1b0ce"
+   "out_sha256": "882820d202b18dda5757c179acdf5ad07f8ab06ab0e609cb8f18f9254b44f146"
   },
   "admin.html": {
    "source": "Admin.html",
    "source_sha256": "5f3c5ea40ee8556a10df281aa08245f2078a6f7665aff00ac536bae99133d0c8",
-   "out_sha256": "54f148ff3b24bc27df385ca79a99e3f119c5eccd0edb926758112c14b00e5faf"
+   "out_sha256": "463bc597155ee70e9a47d825f35b3cb804f63170e56e34699c0095514324248a"
   }
  },
- "shim_sha256": "450ab42d97dac42f1dee9c58e09b70d802e7df72748b8b3daf5a4378a15dfdd1",
+ "shim_sha256": "e482eb4a220ee09099b9609520dca05f40222a77bc010f1b2bb15de219c4c1f7",
  "api_configured": true
 }
