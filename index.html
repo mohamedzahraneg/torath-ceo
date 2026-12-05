@@ -718,9 +718,11 @@ function mgPage() {
   var U = Y.dues;
   h += grid('التوريدات والمستحقات', [
     mgCard('bd', 'التوريد القادم', N ? mgV(N.amt) : mgV(null), N ? (N.date ? dlab(N.date) : 'لسه متحددش') + (N.prev !== null ? '<br>السابق ' + n(N.prev) + ' ج' + (N.prevDate ? ' · ' + dlab(N.prevDate) : '') : '') : '', N && N.dl ? mgD({ dl: N.dl }, true, 'التوريد السابق', 1) : ''),
-    mgCard('bd', 'المستحقات المؤكدة', U ? mgV(U.confirmed) : mgV(null), U ? 'متحدد لها توريد ' + n(U.sched) + ' ج<br>اتحصّلت ولسه مانزلتش ' + mgV(U.collected) : '', U && U.late.length ? '<p class="d dn"><span class="dm"></span>' + n(U.late.length) + ' توريد متأخر · ' + n(U.late.reduce(function (a, x) { return a + x.v; }, 0)) + ' ج</p>' : ''),
-    mgCard('bd', 'تحصيلات متوقعة', U ? mgV(U.expected) : mgV(null), U ? 'اتسلّمت ولسه مااتوردتش' + (U.transit !== null ? '<br>قيد الشحن ' + n(U.transit) + ' ج (' + n(U.transitN) + ' شحنة) — مش داخلة في الرقم لحد ما تتسلّم' : '') : ''),
-    mgCard('bd', 'إجمالي المتوقع تحصيله', U ? mgV(U.total) : mgV(null), 'المؤكد + المتوقع', '')
+    // 05/12 (المالك: «فيه تشابه»): كارت واحد — الرقم الكبير = الإجمالي، وتحته المؤكد والمتوقع منفصلين، وقيد الشحن برا الرقم
+    mgCard('bd', 'المستحقات', U ? mgV(U.total) : mgV(null), U ? 'مؤكدة ' + mgV(U.confirmed) + ' — متحدد لها توريد ' + n(U.sched) + ' ج · اتحصّلت ولسه مانزلتش ' + mgV(U.collected)
+      + '<br>متوقعة ' + mgV(U.expected) + ' — اتسلّمت ولسه مااتوردتش'
+      + (U.transit !== null ? '<br>قيد الشحن ' + n(U.transit) + ' ج (' + n(U.transitN) + ' شحنة) — مش داخلة في الرقم لحد ما تتسلّم' : '') : '',
+      U && U.late.length ? '<p class="d dn"><span class="dm"></span>' + n(U.late.length) + ' توريد متأخر · ' + n(U.late.reduce(function (a, x) { return a + x.v; }, 0)) + ' ج</p>' : '')
   ]);
   h += mgCashTable(X.cash);
   // 4) رسوم الشحن  5) كفاءة التشغيل
