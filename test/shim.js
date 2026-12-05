@@ -11,6 +11,8 @@
   var BASE = location.origin + location.pathname.replace(/[^/]*$/, ''); // روابط الصفحات بتفضل على نفس الدومين ونفس المسار
   var PAGE = (location.pathname.match(/([^/]*)$/) || [])[1] || 'index.html';
   var tok = null, exp = 0, iat = 0, waiters = [], wantFresh = false, gisState = 0, out = false;
+  // 05/12: برّه التطبيق المتثبّت (install.js) مفيش دخول ولا أي نداء للخادم خالص — الصفحة بتعرض «ثبّت التطبيق» بس
+  var GATED = window.__TORATH_GATE === true;
   function now() { return Math.floor(Date.now() / 1000); }
   function claims(t) { try { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p + '==='.slice((p.length + 3) % 4))))); } catch (x) { return {}; } }
   // 04/12: التوكن بيتنقل بين صفحات الدومين في نفس التاب بس (sessionStorage — بيتمسح بقفل التاب، وبالخروج، وبأي رفض). مفيش localStorage ولا كوكيز.
@@ -37,6 +39,7 @@
   function msgBox(m) { if (!document.body) return; var b = box(); b.style.display = 'flex'; document.getElementById('__smsg').textContent = m; }
   var inited = false;
   function signIn(why) {
+    if (GATED) return;
     why = typeof why === 'string' ? why : '';
     if (!document.body) { document.addEventListener('DOMContentLoaded', function () { signIn(why); }); return; }
     if (!API_RE.test(String(CFG.api || ''))) return msgBox('نسخة الاختبار لسه مش متوصلة بنقطة البيانات (config.js).');
@@ -66,7 +69,7 @@
     if (!t || !API_RE.test(String(CFG.api || ''))) return done();
     return post('apiLogout', [], '', t).then(done, done);
   }
-  function logoutBtn() { if (document.getElementById('__logout')) return; var b = document.createElement('button'); b.id = '__logout'; b.type = 'button'; b.textContent = 'خروج';
+  function logoutBtn() { if (GATED || document.getElementById('__logout')) return; var b = document.createElement('button'); b.id = '__logout'; b.type = 'button'; b.textContent = 'خروج';
     b.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;z-index:9999;padding:8px 16px;border-radius:10px;border:1px solid #ccd;background:#fff;color:#24235c;font:14px system-ui;cursor:pointer';
     b.onclick = logout; document.body.appendChild(b); }
   function post(fn, args, n, t) {
@@ -82,6 +85,7 @@
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function online() { return new Promise(function (r) { if (typeof navigator === 'undefined' || navigator.onLine !== false || !window.addEventListener) return r(); window.addEventListener('online', function f() { window.removeEventListener('online', f); r(); }); }); }
   function call(fn, args, tries) {
+    if (GATED) return new Promise(function () {});
     tries = tries || 0;
     if (READ.indexOf(fn) < 0 && ADMIN.indexOf(fn) < 0 && OWNER.indexOf(fn) < 0) return Promise.reject(new Error('غير متاح من الدومين'));
     if (!API_RE.test(String(CFG.api || ''))) { signIn(); return Promise.reject(new Error('not_configured')); }
