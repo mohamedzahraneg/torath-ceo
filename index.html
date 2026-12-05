@@ -679,24 +679,26 @@ function mgMore(D, M, k, f, e, X, today) {
 
 // ===== 05/12 الأقسام الأربعة (دورة حياة الطلبات، توقع نفاد المخزون، المحافظات، المستهدف الشهري) =====
 // المصدر: D.ord (صف لكل طلب من غير أي بيانات عميل: [رقم−10000000؟ لأ: الرقم كامل، يوم، حالة، قيمة، محافظة، متابعة، أيام التسليم]) + D.inv + D.invd. مفيش بيانات = null (مش صفر).
-var MG_STG = [['new', 'طلبات جديدة', ['قيد المراجعة', 'متابعة لاحقا', 'تأجيل', ''], '#8a8fa3', 1], ['conf', 'تم التأكيد', ['تم التأكيد'], '#5b8def', 2], ['prep', 'جاري التجهيز', [], '#7c6cd6', 2],
+var MG_STG = [['new', 'طلبات جديدة', ['قيد المراجعة', 'متابعة لاحقا', 'تأجيل', ''], '#8a8fa3', 1], ['conf', 'تم التأكيد', ['تم التأكيد'], '#5b8def', 2],
   ['ready', 'جاهز للشحن', ['تم تأكيد الشحن'], '#c08a1e', 2], ['ship', 'قيد الشحن', ['قيد الشحن', 'شحن المصنع'], '#2f8f9d', 5], ['del', 'تم التسليم', ['تم التسليم'], '#2e8b57', 0],
   ['ret', 'مرتجع', ['مرتجع'], '#d9822b', 0], ['can', 'ملغي', ['ملغي'], '#c0392b', 0]];
 var MG_CONF = ['تم التأكيد', 'تم تأكيد الشحن', 'قيد الشحن', 'شحن المصنع', 'تم التسليم', 'مرتجع'];
 function mgDn_(dn) { return new Date(dn * 864e5).toISOString().slice(0, 10); }
 function mgAge_(a, b) { return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5); }
 function mgOrd_(D) { var O = D && D.ord; if (!O || !Array.isArray(O.ol)) return null; if (O._r) return O._r;
-  O._r = { lo: mgDn_(O.lo + 1), L: O.ol.map(function (x) { return { id: String(x[0]), d: mgDn_(x[1]), st: O.st[x[2]] || '', v: x[3], g: O.gv[x[4]] || 'غير محدد', fu: x[5] === 1, dur: x[6] >= 0 ? x[6] : null, sent: x[7] >= 0 ? mgDn_(x[7]) : null }; }) }; return O._r; }
+  O._r = { lo: mgDn_(O.lo + 1), L: O.ol.map(function (x) { return { id: String(x[0]), d: mgDn_(x[1]), st: O.st[x[2]] || '', v: x[3], g: O.gv[x[4]] || 'غير محدد', fu: x[5] === 1, dur: x[6] >= 0 ? x[6] : null, sent: x[7] >= 0 ? mgDn_(x[7]) : null, asg: x[8] >= 0 ? mgDn_(x[8]) : null }; }) }; return O._r; }
 // 1) دورة حياة الطلبات: كل طلب في مرحلة واحدة بس (حالته الحالية)، للطلبات اللي اتعملت في الفترة
 function mgLife(D, f, e, today) {
   var R = mgOrd_(D); if (!R || f < R.lo) return null;
   var L = R.L.filter(function (o) { return o.d >= f && o.d <= e; }), tot = L.length, map = {}, out = [];
   MG_STG.forEach(function (s) { s[2].forEach(function (x) { map[x] = s[0]; }); });
-  MG_STG.forEach(function (s) { var A = L.filter(function (o) { return map[o.st] === s[0]; }), v = 0, vk = true; A.forEach(function (o) { if (o.v === null) vk = false; else v += o.v; });
-    var ag = function (o) { return s[0] === 'ship' && o.sent ? mgAge_(o.sent, today) : mgAge_(o.d, today); }, th = function (o) { return s[0] === 'ship' && o.sent ? MG_LATE_D : s[4]; };
+  // 05/12 (المالك): «شحن المصنع» من غير إسناد للمندوب = لسه في المخزن ⇐ «جاهز للشحن»؛ بعد الإسناد = «قيد الشحن» من يوم الإسناد
+  var stg = function (o) { return o.st === 'شحن المصنع' && !o.asg ? 'ready' : map[o.st]; }, out0 = function (o) { return o.sent || (o.st === 'شحن المصنع' ? o.asg : null); };
+  MG_STG.forEach(function (s) { var A = L.filter(function (o) { return stg(o) === s[0]; }), v = 0, vk = true; A.forEach(function (o) { if (o.v === null) vk = false; else v += o.v; });
+    var ag = function (o) { return s[0] === 'ship' && out0(o) ? mgAge_(out0(o), today) : mgAge_(o.d, today); }, th = function (o) { return s[0] === 'ship' && out0(o) ? MG_LATE_D : s[4]; };
     var late = s[4] ? A.filter(function (o) { return ag(o) > th(o); }) : [];
-    out.push({ k: s[0], l: s[1], c: s[3], n: A.length, v: vk ? v : null, sh: tot ? A.length / tot : null, late: late.length, thr: s[4], na: !s[2].length, L: A.map(function (o) { return { id: o.id, d: o.d, v: o.v, g: o.g, age: ag(o), from: s[0] === 'ship' && o.sent ? 'sent' : 'order', fu: o.fu, late: s[4] ? ag(o) > th(o) : false }; }).sort(function (a, b) { return b.age - a.age; }) }); });
-  var other = L.filter(function (o) { return !map.hasOwnProperty(o.st); });
+    out.push({ k: s[0], l: s[1], c: s[3], n: A.length, v: vk ? v : null, sh: tot ? A.length / tot : null, late: late.length, thr: s[4], na: !s[2].length, L: A.map(function (o) { return { id: o.id, d: o.d, v: o.v, g: o.g, age: ag(o), from: s[0] === 'ship' && out0(o) ? 'sent' : 'order', fu: o.fu, late: s[4] ? ag(o) > th(o) : false }; }).sort(function (a, b) { return b.age - a.age; }) }); });
+  var other = L.filter(function (o) { return !stg(o); });
   return { tot: tot, S: out, other: other.length, otherSt: other.map(function (o) { return o.st; }).filter(function (x, i, a) { return a.indexOf(x) === i; }) };
 }
 // 2) توقع نفاد المخزون: المتاح ÷ متوسط صافي الخارج من المخزن يومياً (شركة الشحن + المندوب − اللي رجع) (آخر 7 أيام، ولو صفر آخر 30). أقل من 3 قطع في 30 يوم = «حركة مش كفاية» من غير توقع
@@ -704,7 +706,7 @@ function mgStock(D, today) {
   var I = D && D.inv && D.inv.items, Q = D && D.invd; if (!Array.isArray(I) || !Array.isArray(Q) || !Q.length) return null;
   var first = Q.reduce(function (a, r) { return !a || r[0] < a ? r[0] : a; }, ''), s7 = {}, s30 = {}, cov = Math.min(30, Math.max(1, mgAge_(first, today)));
   Q.forEach(function (r) { var g = mgAge_(r[0], today); if (g < 1) return; var q = (Number(r[7]) || 0) - (Number(r[8]) || 0); if (g <= 7) s7[r[1]] = (s7[r[1]] || 0) + q; if (g <= 30) s30[r[1]] = (s30[r[1]] || 0) + q; }); // 05/12: الصافي الخارج من المخزن (كله ناقص اللي رجع)
-  var rows = I.filter(function (x) { return x && x.n; }).map(function (x) { var a = Number(x.avail), q7 = s7[x.n] || 0, q30 = s30[x.n] || 0, a7 = q7 / Math.min(7, cov), a30 = q30 / cov, rate = a7 > 0 ? a7 : a30;
+  var rows = I.filter(function (x) { return x && x.n; }).map(function (x) { var a = Number(x.avail), q7 = s7[x.n] || 0, q30 = s30[x.n] || 0, a7 = Math.max(0, q7) / Math.min(7, cov), a30 = Math.max(0, q30) / cov, rate = a7 > 0 ? a7 : a30;
     var ok = isFinite(a) && q30 >= 3 && rate > 0, days = ok ? Math.max(0, a) / rate : null, st = !isFinite(a) ? 'na' : a <= 0 ? 'red' : !ok ? 'idle' : days <= 3 ? 'red' : days <= 7 ? 'orange' : days <= 14 ? 'yellow' : 'green';
     var dt = null; if (days !== null) { var t = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) + Math.floor(days) * 864e5); dt = t.toISOString().slice(0, 10); }
     return { n: x.n, avail: isFinite(a) ? a : null, a7: a7, a30: a30, days: days, date: a <= 0 ? today : dt, st: st }; });
@@ -861,7 +863,7 @@ function mgLifeUI(f, e, today) {
   if (Z.other) h += alert('wn', n(Z.other) + ' طلب بحالة مش معروفة: ' + esc(Z.otherSt.join('، ')));
   var S = MGLS && Z.S.filter(function (s) { return s.k === MGLS; })[0];
   if (S) h += '<div class="mgo"><p class="kl" style="margin:10px 0 6px">' + S.l + ' — ' + n(S.n) + ' طلب</p>' + (S.L.length ? mgOrdTable(S.L, { g: 1 }) : '<p class="msg">مفيش طلبات في المرحلة دي.</p>') + '</div>';
-  return h + '<p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="المراحل هي حالات الطلب الموجودة في النظام، وكل طلب محسوب مرة واحدة في حالته دلوقتي. «متأخر»: قيد الشحن أكتر من 3 أيام من يوم الإرسال لشركة الشحن (ولو مش متسجل: أكتر من 5 أيام من يوم الطلب)، جديد أكتر من يوم، متأكد أو جاهز للشحن أكتر من يومين من يوم الطلب — لأن النظام مش بيسجل وقت دخول المراحل دي. اضغط على أي مرحلة تشوف طلباتها.">حالات النظام الفعلية، والطلب في مرحلة واحدة. «متأخر» قيد الشحن: من يوم الإرسال.</p></section>';
+  return h + '<p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="المراحل هي حالات الطلب الموجودة في النظام، وكل طلب محسوب مرة واحدة في حالته دلوقتي. «متأخر»: قيد الشحن أكتر من 3 أيام من يوم الإرسال لشركة الشحن أو الإسناد للمندوب (ولو مش متسجل: أكتر من 5 أيام من يوم الطلب)، جديد أكتر من يوم، متأكد أو جاهز للشحن أكتر من يومين من يوم الطلب — لأن النظام مش بيسجل وقت دخول المراحل دي. اضغط على أي مرحلة تشوف طلباتها.">حالات النظام الفعلية، والطلب في مرحلة واحدة. «جاهز للشحن» فيه طلبات المندوب اللي لسه ماتسندتش (لسه في المخزن). «متأخر» قيد الشحن: من يوم الإرسال لشركة الشحن أو الإسناد للمندوب.</p></section>';
 }
 function mgStockUI(today) {
   var Z = mgStock(D, today), h = '<section class="sec"><div class="sh"><h2>توقع نفاد المخزون</h2><span class="sub">المتوسط من صافي الخارج من المخزن لحد امبارح</span></div>';
