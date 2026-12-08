@@ -2,8 +2,8 @@
  "pages": {
   "index.html": {
    "source": "Ceo.html",
-   "source_sha256": "2d2b1b079d43860005c35f371308ae3834adc508b94b6d3edb7aa51e30c5ec1d",
-   "out_sha256": "68c6f6da26f077728578afcf7ec2b4e9a77cafc13b78ef335066e6bbddcef1b1"
+   "source_sha256": "b94ce414b5eb5e3aa05a57996d5e244eb22e3f2e5a4bca5534012f2a42425c1e",
+   "out_sha256": "c7d698d63fe4cc05412186c47432a65228fdf21515dad2f14cb8d3c709866e0a"
   },
   "mos.html": {
    "source": "Mos.html",
