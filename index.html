@@ -1213,8 +1213,8 @@ function evalOf(c, k, B, META) {
   const why = [];
   why.push('التكلفة: متوسط ' + f(x.avg) + ' ج للمؤكد مقابل ' + f(B.avg) + ' ج متوسط الحملات اللي جابت طلبات في الفترة (' + (r <= 1 ? 'أقل' : 'أعلى') + ' بـ' + Math.abs(Math.round((r - 1) * 100)) + '%)');
   why.push('الدليل: ' + direct + ' من ' + x.conf + ' مؤكد عليهم دليل مباشر (' + pct(direct, x.conf) + '%) — المثبت ' + f(x.prov) + ' ج' + (ds < RULES.directMin ? ' ← الفرق كبير، والتقييم بثقة منخفضة' : ''));
-  why.push('الحجم: ' + x.conf + ' مؤكد من ' + x.reg + ' طلب' + (crOk ? ' · تأكيد ' + cr + '%' : ' · التأكيد مش بيتحسب في الدرجة (أقل من ' + RULES.minReg + ' طلب)'));
-  why.push(drOk ? 'التسليم: ' + dr + '% من المحسوم (' + x.dl + ' مسلّم · ' + (x.ret || 0) + ' مرتجع) · مفتوح ' + openShare + '%' : 'التسليم مش بيتحسب في الدرجة: ' + matTxt + ' (محسوم ' + settled + ' من ' + x.conf + ')');
+  why.push('الحجم: ' + x.conf + ' مؤكد من ' + x.reg + ' طلب' + (crOk ? ' · تأكيد ' + cr + '%' : ' · التأكيد محايد (60) في الدرجة (أقل من ' + RULES.minReg + ' طلب)'));
+  why.push(drOk ? 'التسليم: ' + dr + '% من المحسوم (' + x.dl + ' مسلّم · ' + (x.ret || 0) + ' مرتجع) · مفتوح ' + openShare + '%' : 'التسليم محايد (60) في الدرجة لحد ما الدورة تكتمل — مابيرفعش ومابينزّلش: ' + matTxt + ' (محسوم ' + settled + ' من ' + x.conf + ')');
   let cat;
   if (x.conf < RULES.minConf && x.sp >= burnT && r >= 3 && !(age != null && age <= RULES.newDays)) { cat = 'weak'; why.unshift('صرف كبير بنتيجة قليلة جداً: ' + f(x.sp) + ' ج لـ' + x.conf + ' مؤكد (' + Math.round(r) + '× المتوسط)'); }
   else if (x.conf < RULES.minConf) { cat = age != null && age <= RULES.newDays ? 'newc' : 'watch'; why.unshift((cat === 'newc' ? 'جديدة: عمرها ' + age + ' يوم و' : 'حجم صغير: ') + x.conf + ' مؤكد بس (أقل من ' + RULES.minConf + ') — الدرجة استرشادية'); }
@@ -1237,7 +1237,8 @@ function core(D, META, s) {
   const byMk = r => s.mk === 'all' || r.c.mk === s.mk;
   const byProd = r => s.prod === 'all' || r.c.prod === s.prod;
   const byRun = r => s.run === 'all' ? active(r) : s.run === 'ACTIVE' ? r.c.st === 'ACTIVE' : s.run === 'PAUSED' ? r.c.st !== 'ACTIVE' && active(r) : !active(r);
-  const pool = all.filter(r => byMk(r) && byProd(r) && byRun(r));
+  const byEv = r => { const v = typeof CMPV !== 'undefined' && CMPV.ev || 'all'; return v === 'all' || (v === 'other' ? ['other', 'unknown', null, undefined].indexOf(r.c.evMix) >= 0 : r.c.evMix === v); };
+  const pool = all.filter(r => byMk(r) && byProd(r) && byRun(r) && byEv(r));
   const summary = CATS.map(cat => { const R = pool.filter(r => r.e.cat === cat); return { cat: cat, l: CAT[cat].l, n: R.length, sp: R.reduce((t, r) => t + (r.x && r.x.sp || 0), 0), fg: CAT[cat].fg, bg: CAT[cat].bg }; });
   const runCounts = { ACTIVE: 0, PAUSED: 0, NEW: 0 };
   all.filter(r => byMk(r) && byProd(r)).forEach(r => { if (r.c.st === 'ACTIVE') runCounts.ACTIVE++; else if (active(r)) runCounts.PAUSED++; if (r.e.age != null && r.e.age <= 3 && r.c.first > META.from) runCounts.NEW++; });
@@ -1304,7 +1305,7 @@ function rowOf(r, s, set, META) {
 function detailOf(r, o, META) {
   const c = r.c, x = r.x || {}, e = r.e, t = r.t, pk = PREV[o.k], W = META.win;
   const fx = y => ({ sp: f(y && y.sp), reg: f(y && y.reg), conf: f(y && y.conf), avg: f(y && y.avg), prov: f(y && y.prov) });
-  const comp = (l, v, w) => ({ l: l, w: w + '%', v: v == null ? 'مش بيتحسب' : String(v), bar: 'height: 8px; border-radius: 99px; background: ' + (v == null ? 'var(--line)' : v >= 70 ? 'var(--teal)' : v >= 45 ? 'var(--amber)' : 'var(--red)') + '; width: ' + (v == null ? 100 : Math.max(4, v)) + '%;' });
+  const comp = (l, v, w) => ({ l: l, w: w + '%', v: v == null ? 'محايد (60) — ' + (/تسليم/.test(l) ? 'دورة التسليم غير مكتملة' : 'أقل من ' + RULES.minReg + ' طلب') : String(v), bar: 'height: 8px; border-radius: 99px; background: ' + (v == null ? 'var(--line)' : v >= 70 ? 'var(--teal)' : v >= 45 ? 'var(--amber)' : 'var(--red)') + '; width: ' + (v == null ? 100 : Math.max(4, v)) + '%;' });
   return { n: c.n, id: c.id, mk: c.mk, acc: (META.accounts.find(a => a.acc === c.acc) || {}).name || c.acc, run: c.st === 'ACTIVE' ? 'شغالة' : RUN[c.st] || 'موقوفة', bud: budTxt(c.bud, c.st),
     first: c.first ? dd(c.first) + (c.first <= META.from ? ' أو قبلها' : '') : '—', last: dd(c.last), age: e.ageTxt, life: c.life == null ? '—' : f(c.life), upd: c.upd || '—',
     as_: c.nAdsets == null ? '—' : String(c.nAdsets), ad: c.nAds == null ? '—' : String(c.nAds), prod: c.prod,
@@ -1466,8 +1467,8 @@ function evalOf(c, k, B, META) {
   const why = [];
   why.push('التكلفة: متوسط ' + f(x.avg) + ' ج للمؤكد مقابل ' + f(B.avg) + ' ج متوسط الحملات اللي جابت طلبات في الفترة (' + (r <= 1 ? 'أقل' : 'أعلى') + ' بـ' + Math.abs(Math.round((r - 1) * 100)) + '%)');
   why.push('الدليل: ' + direct + ' من ' + x.conf + ' مؤكد عليهم دليل مباشر (' + pct(direct, x.conf) + '%) — المثبت ' + f(x.prov) + ' ج' + (ds < RULES.directMin ? ' ← الفرق كبير، والتقييم بثقة منخفضة' : ''));
-  why.push('الحجم: ' + x.conf + ' مؤكد من ' + x.reg + ' طلب' + (crOk ? ' · تأكيد ' + cr + '%' : ' · التأكيد مش بيتحسب في الدرجة (أقل من ' + RULES.minReg + ' طلب)'));
-  why.push(drOk ? 'التسليم: ' + dr + '% من المحسوم (' + x.dl + ' مسلّم · ' + (x.ret || 0) + ' مرتجع) · مفتوح ' + openShare + '%' : 'التسليم مش بيتحسب في الدرجة: ' + matTxt + ' (محسوم ' + settled + ' من ' + x.conf + ')');
+  why.push('الحجم: ' + x.conf + ' مؤكد من ' + x.reg + ' طلب' + (crOk ? ' · تأكيد ' + cr + '%' : ' · التأكيد محايد (60) في الدرجة (أقل من ' + RULES.minReg + ' طلب)'));
+  why.push(drOk ? 'التسليم: ' + dr + '% من المحسوم (' + x.dl + ' مسلّم · ' + (x.ret || 0) + ' مرتجع) · مفتوح ' + openShare + '%' : 'التسليم محايد (60) في الدرجة لحد ما الدورة تكتمل — مابيرفعش ومابينزّلش: ' + matTxt + ' (محسوم ' + settled + ' من ' + x.conf + ')');
   let cat;
   if (x.conf < RULES.minConf && x.sp >= burnT && r >= 3 && !(age != null && age <= RULES.newDays)) { cat = 'weak'; why.unshift('صرف كبير بنتيجة قليلة جداً: ' + f(x.sp) + ' ج لـ' + x.conf + ' مؤكد (' + Math.round(r) + '× المتوسط)'); }
   else if (x.conf < RULES.minConf) { cat = age != null && age <= RULES.newDays ? 'newc' : 'watch'; why.unshift((cat === 'newc' ? 'جديدة: عمرها ' + age + ' يوم و' : 'حجم صغير: ') + x.conf + ' مؤكد بس (أقل من ' + RULES.minConf + ') — الدرجة استرشادية'); }
@@ -1490,7 +1491,8 @@ function core(D, META, s) {
   const byMk = r => s.mk === 'all' || r.c.mk === s.mk;
   const byProd = r => s.prod === 'all' || r.c.prod === s.prod;
   const byRun = r => s.run === 'all' ? active(r) : s.run === 'ACTIVE' ? r.c.st === 'ACTIVE' : s.run === 'PAUSED' ? r.c.st !== 'ACTIVE' && active(r) : !active(r);
-  const pool = all.filter(r => byMk(r) && byProd(r) && byRun(r));
+  const byEv = r => { const v = typeof CMPV !== 'undefined' && CMPV.ev || 'all'; return v === 'all' || (v === 'other' ? ['other', 'unknown', null, undefined].indexOf(r.c.evMix) >= 0 : r.c.evMix === v); };
+  const pool = all.filter(r => byMk(r) && byProd(r) && byRun(r) && byEv(r));
   const summary = CATS.map(cat => { const R = pool.filter(r => r.e.cat === cat); return { cat: cat, l: CAT[cat].l, n: R.length, sp: R.reduce((t, r) => t + (r.x && r.x.sp || 0), 0), fg: CAT[cat].fg, bg: CAT[cat].bg }; });
   const runCounts = { ACTIVE: 0, PAUSED: 0, NEW: 0 };
   all.filter(r => byMk(r) && byProd(r)).forEach(r => { if (r.c.st === 'ACTIVE') runCounts.ACTIVE++; else if (active(r)) runCounts.PAUSED++; if (r.e.age != null && r.e.age <= 3 && r.c.first > META.from) runCounts.NEW++; });
@@ -1557,7 +1559,7 @@ function rowOf(r, s, set, META) {
 function detailOf(r, o, META) {
   const c = r.c, x = r.x || {}, e = r.e, t = r.t, pk = PREV[o.k], W = META.win;
   const fx = y => ({ sp: f(y && y.sp), reg: f(y && y.reg), conf: f(y && y.conf), avg: f(y && y.avg), prov: f(y && y.prov) });
-  const comp = (l, v, w) => ({ l: l, w: w + '%', v: v == null ? 'مش بيتحسب' : String(v), bar: 'height: 8px; border-radius: 99px; background: ' + (v == null ? 'var(--line)' : v >= 70 ? 'var(--teal)' : v >= 45 ? 'var(--amber)' : 'var(--red)') + '; width: ' + (v == null ? 100 : Math.max(4, v)) + '%;' });
+  const comp = (l, v, w) => ({ l: l, w: w + '%', v: v == null ? 'محايد (60) — ' + (/تسليم/.test(l) ? 'دورة التسليم غير مكتملة' : 'أقل من ' + RULES.minReg + ' طلب') : String(v), bar: 'height: 8px; border-radius: 99px; background: ' + (v == null ? 'var(--line)' : v >= 70 ? 'var(--teal)' : v >= 45 ? 'var(--amber)' : 'var(--red)') + '; width: ' + (v == null ? 100 : Math.max(4, v)) + '%;' });
   return { n: c.n, id: c.id, mk: c.mk, acc: (META.accounts.find(a => a.acc === c.acc) || {}).name || c.acc, run: c.st === 'ACTIVE' ? 'شغالة' : RUN[c.st] || 'موقوفة', bud: budTxt(c.bud, c.st),
     first: c.first ? dd(c.first) + (c.first <= META.from ? ' أو قبلها' : '') : '—', last: dd(c.last), age: e.ageTxt, life: c.life == null ? '—' : f(c.life), upd: c.upd || '—',
     as_: c.nAdsets == null ? '—' : String(c.nAdsets), ad: c.nAds == null ? '—' : String(c.nAds), prod: c.prod,
@@ -1682,7 +1684,7 @@ function cmpHtml_() { // HTML التبويب كنص (زي باقي صفحات ا
   var I = CMPV.inst[kind]; I.state.tab = 'camp'; I.state.per = per; I.state.mk = CMPV.shared.mk;
   if (I.state.sel && !CMPV.data.C.some(function (x) { return x.id === I.state.sel; })) I.state.sel = '';
   var V = I.renderVals(); V.dx = cmpDx_(I.state.sel); CMPV.kind = kind; CMPV.H = H; CMPV.I = I;
-  var h = cmpRender_(CMPV_TPL[kind], V, H); h = cmpInlineDet_(h, kind); setTimeout(cmpSel_, 0); return '<div id="cmpv" class="cmpv cmp-' + kind + '">' + h + '</div>';
+  var h = cmpRender_(CMPV_TPL[kind], V, H); h = cmpLevelsInject_(h, kind); h = cmpInlineDet_(h, kind); h = cmpEvSel_(h); h += '<style>' + CMP_LVL_CSS + '</style>' + cmpInsights_(per); setTimeout(cmpSel_, 0); return '<div id="cmpv" class="cmpv cmp-' + kind + '">' + h + '</div>';
 }
 // 11/12 13:50 (المالك): على الكمبيوتر تفاصيل الحملة المفتوحة بتظهر في سطر تحت سطرها مباشرة بدل آخر الجدول (نفس المحتوى بالحرف)
 function cmpInlineDet_(h, kind) { if (kind !== 'd') return h; var i = h.indexOf('<div data-cmpdet="1"'); if (i < 0) return h;
@@ -1707,9 +1709,128 @@ function mkrTabs_() {
   return bar + mkBar(rg[0], rg[1]) + cmpHtml_();
 }
 document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-mkt]'); if (t) { CMPV.tab = t.getAttribute('data-mkt'); draw(); return; }
+  var lf = e.target.closest && e.target.closest('[data-lvf]'); if (lf) { LVF = lf.getAttribute('data-lvf'); draw(); setTimeout(function () { var f = document.querySelector('#cmpv .cmplv-f'); if (!f) return; for (var d = f.parentNode; d && d.id !== 'cmpv'; d = d.parentNode) if (d.tagName === 'DETAILS') d.open = true; f.scrollIntoView({ block: 'nearest' }); var b = f.querySelector('[aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }, 0); return; }
   var r = document.getElementById('cmpv'), b = r && e.target.closest && e.target.closest('[data-ce-click]'); if (b && r.contains(b) && CMPV.H) CMPV.H[+b.getAttribute('data-ce-click')](e); });
 document.addEventListener('change', function (e) { var r = document.getElementById('cmpv'), s = r && e.target.closest && e.target.closest('[data-ce-change]'); if (s && r.contains(s) && CMPV.H) CMPV.H[+s.getAttribute('data-ce-change')](e); });
 window.addEventListener('resize', function () { var k = window.innerWidth < 760 ? 'p' : 'd'; if (CMPV.tab === 'camp' && P === 'mkr' && CMPV.data && k !== CMPV.kind) draw(); });
+// ===== 11/12 (طلب المالك 14:23 — نسخة معزولة للمراجعة): المجموعات الإعلانية والإعلانات جوه تفاصيل الحملة =====
+// البيانات من campaigns.json → C[i].AS (نفس حسبة M01 بمفتاح المجموعة/الإعلان). الطلبات هنا = المثبتة على الإعلان بس (VERIFIED)؛
+// طلبات «الحملة بس» والمستنتجة بتفضل على مستوى الحملة ومش متوزعة. التوصيات مقترحة بحدود محتاجة موافقة المالك.
+var LVL_RULES = { minConf: 5, scaleConf: 10, burnMin: 1500, up: 0.85, keep: 1.15, watch: 1.5, stop: 2 };
+function lvlF_(v, d) { return v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 0 : d }); }
+function lvlPct_(a, b) { return b ? Math.round(a / b * 100) : null; }
+function lvlRec_(w, base, lv, st) { // مقترح — مش تنفيذ
+  if (!w || w.ss !== 'reported' || w.sp == null) return { t: 'بيانات غير متاحة', c: 'muted', why: 'صرف الفترة مش متاح أو ناقص' };
+  if (!w.sp) return { t: 'مفيش صرف في الفترة', c: 'muted', why: '' };
+  var settled = (w.dl || 0) + (w.ret || 0), dr = settled >= 10 && settled / (w.conf || 1) >= 0.8 ? lvlPct_(w.dl, settled) : null, q = dr != null && dr < 75 ? ' · جودة الطلبات: تسليم ' + dr + '%' : '';
+  if (!w.conf) { var T = Math.max(LVL_RULES.burnMin, 3 * (base.avg || 0)); return w.sp >= T ? { t: base.cov < 0.8 ? 'يحتاج مراجعة الإسناد' : 'يصرف من غير نتائج مثبتة', c: 'red', why: lvlF_(w.sp) + ' ج من غير طلب مؤكد مثبت على الإعلان (الحد ' + lvlF_(T) + ' ج)' + (base.cov < 0.8 ? ' — تغطية إسناد الحملة ' + Math.round(base.cov * 100) + '% بس، فممكن يكون جاب طلبات مش متسجلة عليه' : '') } : { t: 'بيانات غير كافية لاتخاذ قرار', c: 'muted', why: lvlF_(w.sp) + ' ج ولسه مفيش مؤكد مثبت — تحت الحد' }; }
+  var r = base.avg ? w.avg / base.avg : null, why = lvlF_(w.avg) + ' ج للمؤكد مقابل ' + lvlF_(base.avg) + ' ج متوسط الحملة نفسها (' + w.conf + ' مؤكد)' + q;
+  if (w.conf < LVL_RULES.minConf || r == null) return { t: 'بيانات غير كافية لاتخاذ قرار', c: 'muted', why: why + ' — أقل من ' + LVL_RULES.minConf + ' مؤكد' };
+  if (r <= LVL_RULES.up && w.conf >= LVL_RULES.scaleConf && st === 'ACTIVE' && !q) return { t: lv === 'ad' ? 'أفضل إعلان في الحملة' : 'مرشح لزيادة الميزانية', c: 'teal', why: why };
+  if (r <= LVL_RULES.keep) return { t: 'استمرار بنفس الميزانية', c: 'teal', why: why };
+  if (r <= LVL_RULES.watch || w.conf < LVL_RULES.scaleConf) return { t: 'يحتاج متابعة', c: 'amber', why: why };
+  if (lv === 'ad') return r >= LVL_RULES.stop ? { t: 'مرشح للإيقاف', c: 'red', why: why } : { t: 'يحتاج اختبار كرياتيف', c: 'amber', why: why };
+  return { t: 'مرشح لتخفيض الميزانية', c: 'red', why: why }; }
+var LVL_REC_LIVE = false; // 11/12 (المالك 16:17 البند 10): التوصيات على المستويات في النسخة المعزولة بس لحد الاختبار التاريخي للحدود
+var LVF = 'all'; // فلتر المجموعات/الإعلانات: all | spend | purchase | confirmed | other | active
+function lvlEvPill_(ev) { if (!ev) return { t: 'حدث غير مقروء', c: 'muted' }; return { t: ev.l, c: ev.k === 'purchase' ? 'teal' : ev.k === 'confirmed' ? 'teal' : ev.k === 'other' ? 'amber' : 'muted' }; }
+function lvlCmpEv_(L, per) { // مقارنة شراء vs تأكيد تراث داخل الحملة — مجموع المجموعات حسب حدثها الفعلي (مش مجموع نتايج ميتا لأحداث مختلفة)
+  var G = {}; L.forEach(function (s) { var k = s.m && s.m.ev ? s.m.ev.k : 'unknown', w = s.w[per] || {}, g = G[k] = G[k] || { n: 0, sp: 0, reg: 0, conf: 0, dl: 0, ret: 0, cx: 0, op: 0, mp: 0 };
+    g.n++; ['sp', 'reg', 'conf', 'dl', 'ret', 'cx', 'op', 'mp'].forEach(function (f) { g[f] += w[f] || 0; }); });
+  if (!(G.purchase && G.confirmed)) return '';
+  var row = function (k, lab) { var g = G[k], st = g.dl + g.ret; return '<tr><th>' + lab + ' (' + g.n + ')</th><td class="num">' + lvlF_(g.sp) + '</td><td class="num">' + lvlF_(g.reg) + '</td><td class="num">' + lvlF_(g.conf) + '</td><td class="num">' + lvlF_(g.dl) + '</td><td class="num">' + (g.conf ? lvlF_(g.sp / g.conf) : '—') + '</td><td class="num">' + (g.dl ? lvlF_(g.sp / g.dl) : '—') + '</td><td class="num">' + (g.reg ? lvlPct_(g.conf, g.reg) + '%' : '—') + '</td><td class="num">' + (st ? lvlPct_(g.dl, st) + '%' : '—') + '</td><td class="num">' + lvlF_(g.op) + ' · ' + lvlF_(g.ret) + ' · ' + lvlF_(g.cx) + '</td></tr>'; };
+  var small = Math.min(G.purchase.conf, G.confirmed.conf) < 30;
+  return '<div class="cmplv-cmp"><p class="cmplv-h">شراء (Purchase) مقابل تأكيد تراث (ConfirmedOrder) — طلبات حقيقية مثبتة على الإعلان</p><div style="overflow-x:auto"><table><thead><tr><th>حدث المجموعة</th><th>صرف</th><th>حقيقي</th><th>مؤكد</th><th>مسلّم</th><th>صرف/مؤكد</th><th>صرف/مسلّم</th><th>تأكيد</th><th>تسليم من المحسوم</th><th>مفتوح · مرتجع · ملغي</th></tr></thead><tbody>' + row('purchase', 'شراء') + row('confirmed', 'تأكيد تراث') + '</tbody></table></div>'
+    + '<p class="cmplv-note">' + (small ? '<b style="color: var(--amber);">مؤشر مبدئي بس</b> — العينة صغيرة (أقل من 30 مؤكد في أحد الطرفين) ودورة التسليم لسه مفتوحة. ' : '') + 'الأرقام من طلباتنا الحقيقية (UTM برقم الإعلان)، مش من نتايج ميتا — نتايج ميتا لأحداث مختلفة مش بتتجمع.</p></div>'; }
+function lvlConf_(w) { w = w || {}; var st = (w.dl || 0) + (w.ret || 0); if (!w.conf) return 'غير قابلة للتقييم — مفيش مؤكد مثبت'; return w.conf >= 20 && st >= 0.8 * w.conf ? 'عالية' : w.conf >= 5 ? 'متوسطة' : 'منخفضة — عينة صغيرة'; } // وصف لحجم العينة واكتمال الدورة بس، مش تقييم ولا توصية
+function lvlTime_(t) { if (!t) return '—'; var d = new Date(t); return isNaN(d) ? '—' : d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }); }
+function lvlHtml_(c, per, kind) {
+  var L = c && c.AS; if (!L) return '<p class="cmplv-note">بيانات المجموعات والإعلانات مش في الملف لسه.</p>';
+  if (!L.length) return '<p class="cmplv-note">مفيش مجموعات متقرية للحملة دي لسه' + (c.nAdsets != null ? ' — ميتا بتقول ' + c.nAdsets + ' مجموعة و' + (c.nAds || 0) + ' إعلان' : '') + '.</p>';
+  var cw = c[per] || {}, spA = L.reduce(function (t, s) { return t + ((s.w[per] || {}).sp || 0); }, 0), cfA = L.reduce(function (t, s) { return t + ((s.w[per] || {}).conf || 0); }, 0);
+  var base = { avg: cfA ? spA / cfA : null, cov: cw.conf ? (cw.av || 0) / cw.conf : 1 }, hasMeta = L.some(function (s) { return s.m; });
+  var esc = cmpEsc_, pill = function (t, col) { return '<span class="cmplv-pill" style="color: var(--' + col + '); background: var(--' + (col === 'muted' ? 'sunken' : col + '-soft') + ');">' + esc(t) + '</span>'; };
+  var stP = function (s) { return pill(s === 'ACTIVE' ? 'شغالة' : s === 'PAUSED' ? 'موقوفة' : s === 'ARCHIVED' ? 'مؤرشفة' : 'حالة غير معروفة', s === 'ACTIVE' ? 'teal' : 'muted'); };
+  var cbo = c.bud && c.bud.t === 'CBO', nAds = L.reduce(function (t, s) { return t + s.ads.length; }, 0);
+  var ccOk = false, met = function (w, ev) { w = w || {};
+    var a = [['صرف', lvlF_(w.sp), ' ج'], ['حقيقي', lvlF_(w.reg)], ['مؤكد', lvlF_(w.conf)], ['مسلّم', lvlF_(w.dl)], ['مفتوح · مرتجع · ملغي', lvlF_(w.op) + ' · ' + lvlF_(w.ret) + ' · ' + lvlF_(w.cx)],
+    ['صرف/حقيقي', lvlF_(w.avgReal)], ['صرف/مؤكد', lvlF_(w.avg)], ['صرف/مسلّم', lvlF_(w.avgDel)], ['تأكيد', w.reg ? lvlPct_(w.conf, w.reg) + '%' : '—'], ['تسليم', (w.dl || 0) + (w.ret || 0) ? lvlPct_(w.dl, (w.dl || 0) + (w.ret || 0)) + '% من المحسوم' : '—'],
+    ['ظهور', lvlF_(w.im)], ['CPM', lvlF_(w.cpm), ' ج'], ['CTR', w.ctr == null ? '—' : lvlF_(w.ctr, 2) + '%'], ['CPC', lvlF_(w.cpc, 2), ' ج'], ['نقرات الرابط', lvlF_(w.lk)],
+    ['ميتا: شراء (Purchase)', lvlF_(w.mp)], ['ميتا: «طلب مؤكد - تراث» (التحويل المخصص)', ccOk ? lvlF_(w.mc) : 'غير متاح — التحويل مش في الحساب'], ['ميتا: ConfirmedOrder الخام', 'غير متاح — مش ضمن القراية الدورية'], ['ثقة البيانات', lvlConf_(w)]]; return a; };
+  var grid = function (w, ev) { return '<div class="cmplv-grid">' + met(w, ev).map(function (m) { return '<div><span>' + m[0] + '</span><b class="num">' + esc(m[1]) + (m[2] && m[1] !== '—' ? m[2] : '') + '</b></div>'; }).join('') + '</div>'; };
+  var keep = function (s, ev) { var w = s.w[per] || {}; return LVF === 'all' || (LVF === 'spend' && w.sp > 0) || (LVF === 'active' && s.st === 'ACTIVE') || (ev && LVF === ev.k) || (LVF === 'other' && (!ev || ev.k === 'other' || ev.k === 'unknown')); };
+  var h = '<div class="cmplv">';
+  h += '<p class="cmplv-note"><b class="num">' + L.length + '</b> مجموعة و<b class="num">' + nAds + '</b> إعلان (كلهم، حتى اللي من غير صرف). الطلبات هنا = اللي عليها دليل مباشر على الإعلان (UTM برقم الإعلان) بس: <b class="num">' + lvlF_(cfA) + '</b> مؤكد من <b class="num">' + lvlF_(cw.conf) + '</b> في الحملة (' + (cw.conf ? Math.round(cfA / cw.conf * 100) : 0) + '% تغطية). الباقي («الحملة بس» والمستنتج) على مستوى الحملة ومش متوزع. ' + (base.cov < 0.8 ? '<b style="color: var(--amber);">التغطية ضعيفة: صفر طلبات على مجموعة أو إعلان هنا غالباً معناه إسناد ناقص، مش فشل.</b>' : 'التغطية كويسة: الصفر هنا أقرب للحقيقة.') + '</p>';
+  h += '<p class="cmplv-note">' + (hasMeta ? 'حدث التحويل لكل مجموعة من إعداد ميتا الفعلي (promoted_object)، مش من الاسم. الإعلان بيورث حدث مجموعته.' : 'حدث التحويل: <b style="color: var(--amber);">لسه مش متقري</b> (اسم المجموعة مش دليل). الإعلان بيورث حدث مجموعته.') + (LVL_REC_LIVE ? '' : ' التوصيات على المستوى ده متأجلة لحد الاختبار التاريخي للحدود.') + '</p>';
+  var rds = L.map(function (s) { return s.m && s.m.read; }).concat([].concat.apply([], L.map(function (s) { return s.ads.map(function (a) { return a.m && a.m.read; }); }))).filter(Boolean).sort();
+  h += '<p class="cmplv-s">آخر قراية من ميتا للمجموعات والإعلانات دي: ' + (rds.length ? 'من ' + lvlTime_(rds[0]) + ' لـ ' + lvlTime_(rds[rds.length - 1]) : 'مفيش قراية لسه') + ' (توقيت القاهرة) • مؤشرات ميتا التلاتة منفصلة ومابتتجمعش مع طلباتنا.</p>';
+  h += lvlCmpEv_(L, per);
+  h += '<div class="cmplv-f" role="group" aria-label="فلتر">' + [['all', 'الكل'], ['spend', 'ليها صرف'], ['active', 'شغالة'], ['purchase', 'شراء'], ['confirmed', 'تأكيد تراث'], ['other', 'تاني / غير محدد']].map(function (f) { return '<button type="button" data-lvf="' + f[0] + '" aria-pressed="' + (LVF === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>';
+  var shown = 0;
+  L.slice().sort(function (a, b) { return ((b.w[per] || {}).sp || 0) - ((a.w[per] || {}).sp || 0); }).forEach(function (s) { var w = s.w[per], ev = s.m && s.m.ev, ep = lvlEvPill_(ev), rc = lvlRec_(w, base, 'as', s.st); if (!keep(s, ev)) return; shown++;
+    var bud = cbo ? 'الميزانية على الحملة (CBO)' : (s.m && s.m.bud && (s.m.bud.d != null || s.m.bud.l != null)) ? (s.m.bud.d != null ? lvlF_(s.m.bud.d) + ' ج/يوم' : lvlF_(s.m.bud.l) + ' ج كلية') : s.bud && s.bud.d ? lvlF_(s.bud.d) + ' ج/يوم' : s.bud && s.bud.l ? lvlF_(s.bud.l) + ' ج كلية' : 'غير متاحة';
+    h += '<details class="cmplv-as"><summary><span class="cmplv-n">' + esc(s.n) + '</span> ' + stP(s.st) + ' ' + pill(ep.t, ep.c) + ' <span class="cmplv-s">' + (cbo ? 'CBO' : 'ميزانية: ' + bud) + (s.noRows ? ' · مفيش صرف مسجل من 01/11' : ' · صرف ' + lvlF_((w || {}).sp) + ' ج · مؤكد ' + lvlF_((w || {}).conf) + ' · صرف/مؤكد ' + lvlF_((w || {}).avg)) + '</span>' + (LVL_REC_LIVE && !s.noRows ? ' ' + pill(rc.t, rc.c) : '') + '</summary>';
+    var m = s.m || {}; ccOk = !!m.ccAvail;
+    h += '<div class="cmplv-body">' + (LVL_REC_LIVE && !s.noRows ? '<p class="cmplv-why">' + esc(rc.why) + '</p>' : '') + '<p class="cmplv-s">رقم المجموعة ' + esc(s.id) + ' · الإنشاء ' + esc(m.created || '—') + ' · أول/آخر صرف ' + esc(s.first || '—') + ' / ' + esc(s.last || '—') + '</p>'
+      + '<p class="cmplv-s">الحدث: <b>' + esc(ep.t) + '</b>' + (ev ? ' — ' + esc(ev.src) : '') + ' · هدف التحسين ' + esc(m.opt || 'غير متاح') + ' · المزايدة ' + esc(m.bid || 'غير متاحة') + ' · نافذة الإسناد ' + esc(m.attr || s.attrWin || 'غير متاحة') + ' · الوجهة ' + esc(m.dest || 'غير متاحة') + ' · الميزانية ' + esc(bud) + '</p>'
+      + (ev && ev.metaCo === 'raw' ? '<p class="cmplv-s" style="color: var(--amber);">عمود «طلب مؤكد» من ميتا بيقرا التحويل المخصص، والمجموعة دي متحسّنة على الحدث الخام في حساب مفيهوش التحويل ده — فصفر ميتا هنا مش معناه إن مفيش تأكيد. الاعتماد على طلباتنا.</p>' : '')
+      + (s.noRows ? '<p class="cmplv-note">موجودة في ميتا ومفيش لها صرف في بيانات المزامنة من 01/11 — الأرقام «غير متاحة»، مش صفر.</p>' : grid(w, ev));
+    h += '<p class="cmplv-h">الإعلانات (' + s.ads.length + ')</p>';
+    s.ads.slice().sort(function (a, b) { return ((b.w[per] || {}).sp || 0) - ((a.w[per] || {}).sp || 0); }).forEach(function (a) { var aw = a.w[per], ar = lvlRec_(aw, base, 'ad', a.st), am = a.m || {};
+      h += '<details class="cmplv-ad"><summary><span class="cmplv-n">' + esc(a.n || a.id) + '</span> ' + stP(a.st) + ' <span class="cmplv-s">' + esc(am.ctype || 'نوع غير متاح') + (a.noRows ? ' · مفيش صرف مسجل' : ' · صرف ' + lvlF_((aw || {}).sp) + ' ج · مؤكد ' + lvlF_((aw || {}).conf) + ' · صرف/مؤكد ' + lvlF_((aw || {}).avg)) + '</span>' + (LVL_REC_LIVE && !a.noRows ? ' ' + pill(ar.t, ar.c) : '') + '</summary>';
+      h += '<div class="cmplv-body">' + (LVL_REC_LIVE && !a.noRows ? '<p class="cmplv-why">' + esc(ar.why) + '</p>' : '') + '<p class="cmplv-s">رقم الإعلان ' + esc(a.id) + ' · الإنشاء ' + esc(am.created || '—') + ' · أول/آخر صرف ' + esc(a.first || '—') + ' / ' + esc(a.last || '—') + ' · الحدث موروث من المجموعة: ' + esc(ep.t) + '</p>' + (a.noRows ? '<p class="cmplv-note">من غير صرف مسجل — الأرقام «غير متاحة»، مش صفر.</p>' : grid(aw, ev)) + '</div></details>'; });
+    h += '</div></details>'; });
+  if (!shown) h += '<p class="cmplv-note">لا توجد عناصر مطابقة للفلتر.</p>';
+  return h + '</div>'; }
+// ===== 11/12 21:40 (المالك 20:59 البنود 1 و5 و6 و7): تحليلات المستويات — وصفي بس، مش توصيات ومش داخل في الدرجة =====
+var INS_MIN = { conf: 5, cov: 0.8, refCamps: 3, refConf: 30 }; // حدود عرض وصفي (مش حدود توصيات)
+function insWin_(w) { w = w || {}; return { sp: w.sp || 0, reg: w.reg || 0, conf: w.conf || 0, dl: w.dl || 0, ret: w.ret || 0, cx: w.cx || 0, op: w.op || 0 }; }
+function insAdd_(g, w) { ['sp', 'reg', 'conf', 'dl', 'ret', 'cx', 'op'].forEach(function (k) { g[k] = (g[k] || 0) + (w[k] || 0); }); g.n = (g.n || 0) + 1; return g; }
+function insRow_(lab, g, note) { var st = (g.dl || 0) + (g.ret || 0); return '<tr><th>' + cmpEsc_(lab) + '</th><td class="num">' + lvlF_(g.n) + '</td><td class="num">' + lvlF_(g.sp) + '</td><td class="num">' + lvlF_(g.reg) + '</td><td class="num">' + lvlF_(g.conf) + '</td><td class="num">' + lvlF_(g.dl) + '</td><td class="num">' + (g.conf ? lvlF_(g.sp / g.conf) : '—') + '</td><td class="num">' + (g.dl ? lvlF_(g.sp / g.dl) : '—') + '</td><td class="num">' + (g.reg ? lvlPct_(g.conf, g.reg) + '%' : '—') + '</td><td class="num">' + (st ? lvlPct_(g.dl, st) + '%' : '—') + '</td><td>' + (note || '') + '</td></tr>'; }
+function insTbl_(head, rows) { return '<div style="overflow-x:auto"><table><thead><tr><th>' + head + '</th><th>عدد</th><th>صرف</th><th>حقيقي</th><th>مؤكد</th><th>مسلّم</th><th>صرف/مؤكد</th><th>صرف/مسلّم</th><th>تأكيد</th><th>تسليم من المحسوم</th><th>ملاحظة</th></tr></thead><tbody>' + rows + '</tbody></table></div>'; }
+function cmpInsights_(per) {
+  var D = CMPV.data, C = (D.C || []).filter(function (c) { return CMPV.shared.mk === 'all' || c.mk === CMPV.shared.mk; }), M = D.meta || {}, LV = M.levels || {}, F = LV.fresh || {}, PL = { d7: 'آخر 7 أيام', mtd: 'الشهر الحالي', pm: 'الشهر اللي فات', today: 'النهارده', yd: 'امبارح', wk: 'الأسبوع ده', all: 'من 01/11' }[per] || per;
+  var h = '<details class="cmplv cmp-ins" open><summary style="cursor:pointer;font-weight:700;font-size:15px;min-height:40px;">تحليلات المستويات — ' + cmpEsc_(PL) + ' (وصفي بس: ترتيب بالأرقام وموثوقية البيانات، مش توصيات ومش داخل في الدرجة)</summary>';
+  // 1) التحديث والتغطية لكل مستوى
+  var fr = function (lab, x) { if (!x) return '<tr><th>' + lab + '</th><td colspan="5">غير متاح</td></tr>'; var done = x.n && !x.partial && !x.stale; return '<tr><th>' + lab + '</th><td class="num">' + lvlF_(x.n) + '</td><td>' + lvlTime_(x.newest) + '</td><td>' + lvlTime_(x.oldest) + '</td><td class="num">' + lvlF_(x.partial) + ' · ' + lvlF_(x.stale) + '</td><td>' + (done ? 'مكتمل' : '<b style="color:var(--amber)">جزئي</b>') + '</td></tr>'; };
+  h += '<p class="cmplv-h">تحديث بيانات ميتا لكل مستوى</p><div style="overflow-x:auto"><table><thead><tr><th>المستوى</th><th>المتقري</th><th>أحدث قراية</th><th>أقدم قراية</th><th>قراية جزئية · أقدم من 3 ساعات</th><th>الحالة</th></tr></thead><tbody>' + fr('الحملات', F.camps) + fr('المجموعات', F.adsets) + fr('الإعلانات', F.ads) + '</tbody></table></div>';
+  h += '<p class="cmplv-note">«مكتمل» = كل الصفوف اتقرت خلال 3 ساعات من أحدث قراية ومفيش قراية جزئية. التحديث بيوصل التبويب مع أول لقطة بعد القراية (البيانات مش لحظية).</p>';
+  // 2) شراء مقابل تأكيد تراث حسب المسوق والمنتج
+  var G = { mk: {}, pr: {} }; C.forEach(function (c) { (c.AS || []).forEach(function (s) { var k = s.m && s.m.ev && s.m.ev.k; if (k !== 'purchase' && k !== 'confirmed') return; var w = insWin_(s.w[per]); if (!w.sp && !w.reg) return; var lk = k === 'purchase' ? 'شراء' : 'تأكيد تراث';
+    insAdd_(G.mk[c.mk + ' — ' + lk] = G.mk[c.mk + ' — ' + lk] || {}, w); insAdd_(G.pr[(c.prod || 'غير محدد') + ' — ' + lk] = G.pr[(c.prod || 'غير محدد') + ' — ' + lk] || {}, w); }); });
+  var rowsOf = function (o) { var K = Object.keys(o).sort(); return K.length ? K.map(function (k) { return insRow_(k, o[k], o[k].conf < 30 ? 'مؤشر مبدئي — عينة صغيرة' : ''); }).join('') : '<tr><td colspan="11">لا توجد مجموعات بحدث شراء أو تأكيد ليها صرف في الفترة دي.</td></tr>'; };
+  h += '<p class="cmplv-h">شراء (Purchase) مقابل تأكيد تراث (ConfirmedOrder) — حسب المسوق</p>' + insTbl_('المسوق — حدث المجموعة', rowsOf(G.mk));
+  h += '<p class="cmplv-h">نفس المقارنة — حسب المنتج</p>' + insTbl_('المنتج — حدث المجموعة', rowsOf(G.pr));
+  h += '<p class="cmplv-note">المجموعات مصنفة بحدثها الفعلي من ميتا (مش بالاسم). الطلبات = اللي عليها دليل مباشر على الإعلان بس، فالأرقام حد أدنى. نتايج ميتا لأحداث مختلفة مابتتجمعش.</p>';
+  // 3) الأفضل والأسوأ (ترتيب وصفي)
+  var rank = function (items, lab) { var Q = items.filter(function (r) { return r.w.conf >= INS_MIN.conf && r.cov >= INS_MIN.cov; }); if (Q.length < 2) return '<tr><th>' + cmpEsc_(lab) + '</th><td colspan="4">لا توجد عناصر مؤهلة للمقارنة (محتاج عنصرين على الأقل بـ ' + INS_MIN.conf + ' مؤكد مثبت وتغطية إسناد ≥80%)</td></tr>';
+    Q.sort(function (a, b) { return a.w.sp / a.w.conf - b.w.sp / b.w.conf; }); var b = Q[0], z = Q[Q.length - 1], t = function (r) { return '<b>' + cmpEsc_(r.n) + '</b><br><span class="cmplv-s">' + lvlF_(r.w.sp / r.w.conf) + ' ج/مؤكد · صرف ' + lvlF_(r.w.sp) + ' · ' + lvlF_(r.w.conf) + ' مؤكد · تغطية ' + Math.round(r.cov * 100) + '%</span>'; };
+    return '<tr><th>' + cmpEsc_(lab) + '</th><td>' + t(b) + '</td><td>' + t(z) + '</td><td class="num">' + Q.length + '</td><td>' + (Q.length < 4 ? 'مقارنة ضعيفة — عناصر قليلة' : '') + '</td></tr>'; };
+  var lvRows = function (P) { var out = '', groups = {}; C.forEach(function (c) { var x = c[P] || {}, cv = x.conf ? (x.av || 0) / x.conf : 0; var keys = ['المسوق: ' + c.mk, 'المنتج: ' + (c.prod || 'غير محدد')];
+      keys.forEach(function (g) { var o = groups[g] = groups[g] || { camps: [], as: [], ad: [] }; o.camps.push({ n: c.n, w: insWin_(x), cov: cv });
+        if (cv >= INS_MIN.cov) (c.AS || []).forEach(function (s) { o.as.push({ n: s.n + ' (' + c.n + ')', w: insWin_(s.w[P]), cov: cv }); s.ads.forEach(function (a) { o.ad.push({ n: (a.n || a.id) + ' — ' + ((a.m && a.m.ctype) || 'نوع غير متاح'), w: insWin_(a.w[P]), cov: cv }); }); }); }); });
+    Object.keys(groups).sort().forEach(function (g) { out += rank(groups[g].camps, g + ' — الحملات') + rank(groups[g].as, g + ' — المجموعات') + rank(groups[g].ad, g + ' — الإعلانات (الكرياتيف)'); }); return out; };
+  var tb = function (P, lab) { return '<p class="cmplv-h">الأفضل والأسوأ — ' + lab + '</p><div style="overflow-x:auto"><table><thead><tr><th>المجموعة</th><th>الأقل تكلفة لكل مؤكد</th><th>الأعلى تكلفة لكل مؤكد</th><th>المؤهلين</th><th>موثوقية المقارنة</th></tr></thead><tbody>' + lvRows(P) + '</tbody></table></div>'; };
+  h += tb(per, cmpEsc_(PL)) + tb('all', 'تاريخي من 01/11');
+  h += '<p class="cmplv-note">ترتيب بالأرقام بس. المجموعات والإعلانات في حملات تغطية إسنادها أقل من 80% مش داخلة، عشان صفرها ممكن يكون إسناد ناقص مش ضعف. «الأفضل تاريخياً» مش توصية بإعادة التشغيل، و«الأعلى تكلفة» مش توصية بالإيقاف.</p>';
+  // 4) مرجع المنتج — استشاري
+  var R = {}; (D.C || []).forEach(function (c) { var x = c[per] || {}; if (!(x.conf > 0) || !(x.sp > 0) || x.ss !== 'reported') return; var r = R[c.prod || 'غير محدد'] = R[c.prod || 'غير محدد'] || { n: 0, sp: 0, conf: 0, av: 0 }; r.n++; r.sp += x.sp; r.conf += x.conf; r.av += x.av || 0; });
+  var rr = Object.keys(R).sort().map(function (p) { var r = R[p], cv = r.conf ? r.av / r.conf : 0, ok = r.n >= INS_MIN.refCamps && r.conf >= INS_MIN.refConf && cv >= INS_MIN.cov;
+    return '<tr><th>' + cmpEsc_(p) + '</th><td class="num">' + r.n + '</td><td class="num">' + lvlF_(r.conf) + '</td><td class="num">' + Math.round(cv * 100) + '%</td><td class="num">' + (ok ? lvlF_(r.sp / r.conf) + ' ج' : '—') + '</td><td>' + (ok ? 'مرجع استشاري' : 'مرجع غير موثوق — بيانات غير كافية') + '</td></tr>'; }).join('');
+  h += '<p class="cmplv-h">مرجع المنتج — معلومة استشارية بس (' + cmpEsc_(PL) + ')</p><div style="overflow-x:auto"><table><thead><tr><th>المنتج</th><th>حملات بمؤكد</th><th>مؤكد</th><th>تغطية الإسناد</th><th>صرف/مؤكد</th><th>الحالة</th></tr></thead><tbody>' + (rr || '<tr><td colspan="6">لا توجد بيانات في الفترة</td></tr>') + '</tbody></table></div>';
+  h += '<p class="cmplv-note">مش داخل في الدرجة ولا في أي توصية زيادة أو إيقاف. الشرط: ≥' + INS_MIN.refCamps + ' حملات و≥' + INS_MIN.refConf + ' مؤكد وتغطية ≥80% في نفس الفترة.</p>';
+  return h + '</details>'; }
+// فلتر نوع التحويل في قايمة الحملات (شراء / تأكيد تراث / مختلطة / تاني) — بيستخدم evMix من campaigns.json
+function cmpEvSel_(h) { var ev = CMPV.ev || 'all', o = [['all', 'الكل'], ['purchase', 'شراء'], ['confirmed', 'تأكيد تراث'], ['mixed', 'مختلطة'], ['other', 'تاني / غير محدد']];
+  var sel = '<label class="cv-lbl">نوع التحويل <select class="cv-sel" data-cmpev="1">' + o.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === ev ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>';
+  var i = h.indexOf('>المسوق <select'); if (i < 0) return h.replace(/^/, '<div style="margin:8px 0">' + sel + '</div>'); var j = h.indexOf('</label>', i); return j < 0 ? h : h.slice(0, j + 8) + '\n' + sel + h.slice(j + 8); }
+document.addEventListener('change', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-cmpev')) { CMPV.ev = t.value; draw(); } });
+var CMP_LVL_CSS = '.cmplv-f{display:flex;flex-wrap:wrap;gap:6px}.cmplv-f button{font:inherit;font-size:12.5px;min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.cmplv-f button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}.cmplv-cmp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}.cmp-ins table,.cmplv-cmp table{border-collapse:collapse;font-size:12.5px;min-width:640px;width:100%}.cmp-ins th,.cmp-ins td,.cmplv-cmp th,.cmplv-cmp td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}.cmplv{text-align:start;display:flex;flex-direction:column;gap:8px;padding-top:10px;color:var(--ink)}.cmplv-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.7}.cmplv-as,.cmplv-ad{border:1px solid var(--line);border-radius:12px;background:var(--surface)}.cmplv-ad{margin:6px 0 0;background:var(--sunken)}.cmplv-as>summary,.cmplv-ad>summary{cursor:pointer;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-height:44px;font-size:13px}.cmplv-n{font-weight:700;overflow-wrap:anywhere}.cmplv-s{font-size:12px;color:var(--muted)}.cmplv-pill{font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 10px}.cmplv-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}.cmplv-why{margin:0;font-size:12.5px;line-height:1.6}.cmplv-h{margin:6px 0 0;font-weight:700;font-size:13px}.cmplv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.cmplv-grid>div{background:var(--sunken);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}.cmplv-ad .cmplv-grid>div{background:var(--surface)}.cmplv-grid b{color:var(--ink);font-size:13.5px}';
+function cmpLevelsInject_(h, kind) { var sel = CMPV.I && CMPV.I.state && CMPV.I.state.sel; if (!sel || !CMPV.data) return h; var c = CMPV.data.C.filter(function (x) { return x.id === sel; })[0]; if (!c) return h;
+  var per = CMPV_PER[typeof MKP === 'undefined' ? '7' : MKP] || 'd7', blk = '<style>' + CMP_LVL_CSS + '</style>' + lvlHtml_(c, per, kind);
+  var mk = 'المجموعات والإعلانات وبيانات ميتا</summary>', i = h.indexOf(mk); if (i >= 0) return h.slice(0, i + mk.length) + blk + h.slice(i + mk.length);
+  var j = h.indexOf('aria-expanded="true"'); if (j < 0) return h; var k = h.lastIndexOf('<div class="cv-card"', j); if (k < 0) return h; var b = cmpBlock_(h, k, 'div');
+  return h.slice(0, b.end - 6) + '<details style="border-top: 1px solid var(--line); padding-top: 10px;"><summary style="cursor: pointer; font-weight: 600; font-size: 13.5px; min-height: 40px;">المجموعات والإعلانات (' + ((c.AS || []).length) + ')</summary>' + blk + '</details>' + h.slice(b.end - 6); }
 
 </script>
 </body></html>
