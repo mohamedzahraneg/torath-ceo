@@ -65,13 +65,13 @@
   }
   function copyBtn() { return '<button type="button" class="s" id="__icp">انسخ الرابط</button>'; }
   function body() {
-    if (installed) return P('<b>اتثبّت.</b>', 'افتح «حسابات تراث» من ' + (ANDROID ? 'الشاشة الرئيسية.' : 'سطح المكتب.'));
+    if (installed) return P('<b>اتثبّت.</b>', 'افتح «Torath CO» من ' + (ANDROID ? 'الشاشة الرئيسية.' : 'سطح المكتب.'));
     if (IOS) return ios();
     if (INAPP) return P('الرابط مفتوح من جوه تطبيق تاني.', 'افتحه في <b>كروم</b> وثبّته من هناك.') + copyBtn();
     if (deferred) return P('الحسابات بتشتغل كتطبيق بس.') + '<button type="button" id="__ibtn">ثبّت التطبيق</button>';
     if (FIREFOX) return P('فايرفوكس مش بيثبّت تطبيقات.', 'افتح الرابط بـ<b>كروم</b> أو <b>إيدج</b>.') + copyBtn();
-    if (MAC_SAFARI) return P('من قايمة <b>ملف</b> اختار <b>«إضافة إلى Dock»</b>.', 'وافتح «حسابات تراث» من الـDock.');
-    return P('لو متثبّت: افتحه من أيقونة <b>«حسابات تراث»</b>.', ANDROID ? 'لو لأ: قايمة كروم ⋮ ← <b>«تثبيت التطبيق»</b>.' : 'لو لأ: أيقونة التثبيت في شريط العنوان.');
+    if (MAC_SAFARI) return P('من قايمة <b>ملف</b> اختار <b>«إضافة إلى Dock»</b>.', 'وافتح «Torath CO» من الـDock.');
+    return P('لو متثبّت: افتحه من أيقونة <b>«Torath CO»</b>.', ANDROID ? 'لو لأ: قايمة كروم ⋮ ← <b>«تثبيت التطبيق»</b>.' : 'لو لأ: أيقونة التثبيت في شريط العنوان.');
   }
   function draw() {
     if (!document.body) return;
@@ -81,7 +81,7 @@
         if (ev.target.id === '__ibtn' && deferred) { var d = deferred; d.prompt(); d.userChoice.then(function (c) { if (c && c.outcome === 'accepted') installed = true; deferred = null; draw(); }, function () {}); }
         if (ev.target.id === '__icp') { var u = location.origin + '/'; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { ev.target.textContent = 'اتنسخ ✓'; }, function () { ev.target.textContent = u; }); }
       }); }
-    b.innerHTML = '<div class="c"><img src="/icons/icon-192.png" alt=""><h1 id="__ih">ثبّت «حسابات تراث» كتطبيق</h1>' + body() + '<p class="n">لأمان البيانات: من التطبيق المتثبّت بس.</p></div>';
+    b.innerHTML = '<div class="c"><img src="/icons/icon-192.png" alt=""><h1 id="__ih">ثبّت «Torath CO» كتطبيق</h1>' + body() + '<p class="n">لأمان البيانات: من التطبيق المتثبّت بس.</p></div>';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
   setTimeout(draw, 1500); // لو حدث التثبيت اتأخر

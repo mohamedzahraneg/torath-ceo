@@ -3,21 +3,21 @@
   "index.html": {
    "source": "Ceo.html",
    "source_sha256": "b94ce414b5eb5e3aa05a57996d5e244eb22e3f2e5a4bca5534012f2a42425c1e",
-   "out_sha256": "c7d698d63fe4cc05412186c47432a65228fdf21515dad2f14cb8d3c709866e0a"
+   "out_sha256": "8351cba49626691ab76a4a8d8236af448829055c6a1b221fd389f7fe47923e0c"
   },
   "mos.html": {
    "source": "Mos.html",
    "source_sha256": "9c8fb6aca3be8975bd67add01aa9681b2d12cc7145c11fcd9729bf48043dfd53",
-   "out_sha256": "07fea7900022cb2e0515ba2008f82ebc526f805c0f54c6fc463f79ccc44308a6"
+   "out_sha256": "d5e4a79438f17084eefed5ebbe1a791316be00e36c2a88dd922a5423beaaaef0"
   },
   "admin.html": {
    "source": "Admin.html",
    "source_sha256": "5f3c5ea40ee8556a10df281aa08245f2078a6f7665aff00ac536bae99133d0c8",
-   "out_sha256": "6707ecbf3c8694e71af8656d32fe3d10abb0b1290a5df94c246d3740ca0a02d0"
+   "out_sha256": "bc9b18f6b680e9931ba9a53224139d48edeb2ed58f049e68d5b0ff64df272b40"
   }
  },
- "shim_sha256": "81ebeea7a051af59063cbd5589fce7d5bb44d6d18a991a2ea3060356b1c80d84",
- "install_sha256": "bcc333adcdb9b91e82657e43dd6bc22fff48fd4d04533edf6a5b719ada97f366",
- "sw_sha256": "8f38d671c7a5d6f0a67bd8d14eaa600a8f81ee59673638b9f141e032bee3f8ee",
+ "shim_sha256": "b2027eb396a4a6b2ec20fb65180ee17230c89c82da5b310fdf34f068c40082ea",
+ "install_sha256": "c52005f7f69706db1d5c468929b01328496173bd2733506ca524828caf13205d",
+ "sw_sha256": "48ace13a42240495741590523b5677caac69eca9d220c5f02c3cf07dcb69c7fb",
  "api_configured": true
 }

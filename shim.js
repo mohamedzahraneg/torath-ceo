@@ -33,7 +33,7 @@
     var b = document.getElementById('__signin');
     if (!b) { b = document.createElement('div'); b.id = '__signin'; b.setAttribute('dir', 'rtl');
       b.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:rgba(244,242,236,.98);z-index:99999;font:16px system-ui;color:#24235c';
-      b.innerHTML = '<div id="__smsg"></div><div id="__gbtn"></div>'; document.body.appendChild(b); }
+      b.innerHTML = '<img src="/icons/torath-logo.png" alt="" width="120" height="122" style="display:block"><div style="font:700 24px system-ui;letter-spacing:.5px;color:#24235c" dir="ltr">Torath CO</div><div id="__smsg"></div><div id="__gbtn"></div>'; /* 13/12 (المالك 08:28): اللوجو الرسمي والاسم في شاشة الدخول */ document.body.appendChild(b); }
     return b;
   }
   function msgBox(m) { if (!document.body) return; var b = box(); b.style.display = 'flex'; document.getElementById('__smsg').textContent = m; }
