@@ -1,11 +1,12 @@
-// ===== مطابقة الشحن والتحصيل — تبويب جوه «شركات الشحن» (ملف جديد، موافقة المالك 13/12) =====
+// ===== مطابقة شحنات وحسابات بوسطة — تبويب جوه «شركات الشحن» (ملف جديد، موافقة المالك 13/12) =====
+// 13/12 18:05 (قرار المالك النهائي): النطاق بوسطة بس — مفيش مصنع ولا مناديب ولا سجل التوريدات ولا أي حسابات عامة.
 // بيستخدم أدوات الصفحة نفسها: n · pc · esc · kpi · grid · head · draw. مفيش أي تعديل على حسابات الصفحة القديمة.
 // كل رقم ليه حساب واحد هنا (srAgg_) وكل التبويبات بتقرا منه.
 (function () {
   'use strict';
-  var S = { view: 'old', tab: 'sum', car: 'all', led: null, data: null, loading: false, err: '', q: '', f: { dt: 'day', from: '', to: '', move: '', stage: '', prod: '', gov: '', bsz: '' }, open: null, sort: null };
+  var S = { view: 'old', tab: 'sum', gran: 'm', pb: 'del', data: null, loading: false, err: '', q: '', f: { dt: 'day', from: '', to: '', move: '', stage: '', prod: '', gov: '', bsz: '' }, open: null, sort: null };
   window.__SR = S;
-  var TABS = [['sum', 'الملخص'], ['all', 'كل الشحنات'], ['size', 'الأنواع والأحجام'], ['fees', 'الرسوم'], ['due', 'التحصيل والمستحقات'], ['bat', 'الدفعات والتسويات'], ['diff', 'المطابقة والفروق'], ['fac', 'شحن المصنع والمناديب']];
+  var TABS = [['sum', 'الملخص العام'], ['all', 'جميع طلبات وشحنات بوسطة'], ['size', 'أنواع وأحجام الشحنات'], ['fees', 'الرسوم والمصروفات'], ['due', 'التحصيل والمستحقات'], ['bat', 'دفعات التحويل والتوريدات'], ['diff', 'المطابقة والفروق']];
   var LV = ['الطلب مربوط بالشحنة', 'الشحنة موجودة عند بوسطة', 'الحالة متسقة', 'التحصيل = الطلب + الرسوم المعتمدة والتقريب', 'المحصّل = المطلوب', 'الصافي = المحصّل − الرسوم', 'مدرجة في دفعة تحويل'];
   var GAPN = { G1: 'من غير رقم تحويل في الشيت القديم', G2: 'سطر ماليات من غير رقم طلب', G3: 'اتمسحت من بوسطة' };
   var FOCUS = ['كرسي صلاة', 'ترابيزة', 'حامل مصحف', 'مبخرة'];
@@ -21,7 +22,6 @@
   function dateOf(r) { return S.f.dt === 'sent' ? r.sent : S.f.dt === 'trd' ? String(r.trd || '').slice(0, 10) : r.day; }
   function filtered() {
     var q = S.q.trim(), f = S.f;
-    if (S.car !== 'all' && S.car !== 'bosta') return [];   // فلتر جهة الشحن: صفوف بوسطة بس هنا — شحن المصنع في facRows()
     return rows().filter(function (r) {
       if (q && String(r.t).indexOf(q) < 0 && String(r.ord).indexOf(q) < 0 && String(r.tid).indexOf(q.toUpperCase()) < 0) return false;
       var d = dateOf(r); if (f.from && (!d || d < f.from)) return false; if (f.to && (!d || d > f.to)) return false;
@@ -31,13 +31,16 @@
     });
   }
   // ---------- الحساب الواحد لكل رقم ----------
+  // 13/12: قيمة الطلب بتتعد مرة واحدة لكل طلب حتى لو ليه أكتر من شحنة أو محاولة
+  function ordVal(R) { var seen = {}, t = 0, any = false; R.forEach(function (r) { if (r.move !== 'تسليم' || r.oval === null || r.oval === undefined) return; var k = r.ord || ('t:' + r.t); if (seen[k]) return; seen[k] = 1; t += r.oval; any = true; }); return any ? t : null; }
+  function ordCount(R) { var seen = {}, c = 0; R.forEach(function (r) { if (r.ord && !seen[r.ord]) { seen[r.ord] = 1; c++; } }); return c; }
   function srAgg_(R) {
     var bosta = R.filter(function (r) { return r.src === 'بوسطة'; }), del = R.filter(function (r) { return r.code === 45; });
     var A = {
       n: R.length, nBosta: bosta.length, nDel: del.length, nRet: cnt(R, function (r) { return r.move === 'مرتجع'; }), nCrp: cnt(R, function (r) { return r.move === 'استرجاع'; }), nExc: cnt(R, function (r) { return r.move === 'استبدال'; }),
       nTransit: cnt(R, function (r) { return r.stage === 1; }),
       // مراحل الفلوس العشرة (التعريف الجديد)
-      m1: sum(R, function (r) { return r.move === 'تسليم' ? r.oval : null; }),
+      m1: ordVal(R), nOrd: ordCount(R),
       m2: sum(R, function (r) { return r.codReq; }),
       m3: sum(del, function (r) { return r.col; }),
       m4: sum(R, function (r) { return r.wal ? r.net : null; }),
@@ -59,12 +62,12 @@
     var g = byKey(R.filter(function (r) { return r.tid; }), function (r) { return r.tid; }), out = [];
     Object.keys(g).forEach(function (k) {
       var a = g[k], bams = {}; a.forEach(function (r) { if (r.bam !== null) bams[String(r.bam)] = 1; });
-      var bv = Object.keys(bams), bam = bv.length === 1 ? Number(bv[0]) : null; // مبلغ الدفعة بيتاخد مرة واحدة — مكرر في كل شحنة
-      var net = sum(a, function (r) { return r.net; }), diff = bam !== null && net !== null ? bam - net : null;
+      var bv = Object.keys(bams), raw = bv.length === 1 ? Number(bv[0]) : null; // 13/12: حقل cashout.amount من بوسطة — طلع مش بيساوي صافي الشحنات ولا التحويل المؤكد (دفعة 13/12: 208,337.94 قصاد تأكيد 74,769.35) فمش بيتعامل كمبلغ تحويل
+      var bam = null, net = sum(a, function (r) { return r.net; }), diff = null;
       var first = String(a.map(function (r) { return r.wal; }).sort()[0] || '').slice(0, 10);
-      var st = bv.length > 1 ? 'بيانات الدفعة متضاربة' : bam === null ? 'مبلغ الدفعة غير متاح من بوسطة' : Math.abs(diff) < 1 ? 'صافي الشحنات = مبلغ الدفعة • الاستلام غير مثبت' : first < (S.data.covFrom || '') ? 'نقص تغطية محتمل (الدفعة قبل بداية البيانات)' : 'غير محسوم — تعريف «مبلغ الدفعة» عند بوسطة غير مثبت، محتاج كشف المحفظة';
+      var st = !a[0].trd ? 'لسه مفيش تاريخ تحويل من بوسطة' : first < (S.data.covFrom || '') ? 'تاريخ تحويل من بوسطة • نقص تغطية محتمل (قبل بداية البيانات)' : 'تاريخ تحويل من بوسطة • مبلغ التحويل الفعلي لم يثبت بعد';
       out.push({ id: k, date: String(a[0].trd || '').slice(0, 10), n: a.length, col: sum(a, function (r) { return r.col; }), fees: sum(a, function (r) { return r.fees; }), vat: sum(a, function (r) { return r.vat; }),
-        disc: sum(a, function (r) { return r.disc; }), comp: sum(a, function (r) { return r.comp; }), net: net, bam: bam, diff: diff, rec: null, st: st, ok: bam !== null && Math.abs(diff) < 1 });
+        disc: sum(a, function (r) { return r.disc; }), comp: sum(a, function (r) { return r.comp; }), net: net, bam: bam, raw: raw, diff: diff, rec: null, st: st, ok: false });
     });
     return out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   }
@@ -77,12 +80,11 @@
   function freshness() {
     var s = S.data.sources, d = s.det || {}, lr = d.lastRun || {};
     var it = function (t, at, note) { return '<div><div class="t">' + t + '</div><div class="v" style="font-size:14px">' + (at ? '<span class="num">' + esc(cairo(at)) + '</span>' : '<span class="sub">غير متاح</span>') + '</div><div class="s">' + (note || '') + '</div></div>'; };
-    return '<section class="pn noprint"><div class="lgd" style="grid-template-columns:repeat(5,1fr)">'
+    return '<section class="pn noprint"><div class="lgd" style="grid-template-columns:repeat(4,1fr)">'
       + it('تفاصيل بوسطة (المسار المستقل)', d.lastOk, n(d.ok) + ' شحنة مقروءة' + (d.notFound ? ' • ' + n(d.notFound) + ' مش موجودة' : '') + (d.errors ? ' • ' + n(d.errors) + ' خطأ' : '') + (lr.ended ? ' • آخر تشغيل ' + esc(cairo(lr.ended).slice(5)) + (lr.stopped_reason ? ' (' + esc(lr.stopped_reason) + ')' : '') : ''))
       + it('ماليات الشحنات (التكامل الحالي)', s.fin && s.fin.lastUpdate, 'بيتحدث مرتين يومياً 04:20 و16:20')
       + it('الشحنات (الحالات)', s.ship && s.ship.lastUpdate, 'بيتحدث كل دقيقتين')
-      + it('كشف المناديب (شحن المصنع)', (S.data.sources.fac || {}).lastUpdate ? new Date(Date.parse(String(S.data.sources.fac.lastUpdate).replace(' ', 'T') + '+02:00')).toISOString() : '', n((S.data.sources.fac || {}).sup) + ' توريد مسجل')
-      + '<div><div class="t">استلام الحسابات</div><div class="v" style="font-size:14px"><span class="sub">غير متاح</span></div><div class="s">مفيش مصدر بنكي معتمد لتحويلات بوسطة</div></div>'
+      + '<div><div class="t">وصول التحويل لحساب تراث</div><div class="v" style="font-size:14px"><span class="sub">غير متاح</span></div><div class="s">برا نطاق الصفحة — المعروض هو اللي بوسطة أعلنته بس</div></div>'
       + '</div>' + ((S.data.warn || []).length ? '<p class="msg">⚠ ' + S.data.warn.map(esc).join(' • ') + '</p>' : '') + '<p class="pgs" style="font-size:12px;margin:0">الصفحة اتجهزت <span class="num">' + esc(cairo(S.data.asOf)) + '</span> بتوقيت القاهرة • <button type="button" class="mggs" data-sr="reload">تحديث دلوقتي</button></p></section>';
   }
   function filters() {
@@ -98,81 +100,44 @@
       + '<button type="button" class="mggs" data-sr="clear">مسح الفلاتر</button><button type="button" class="mggs" data-sr="csv">تصدير CSV</button><button type="button" class="mggs" data-sr="print">طباعة</button></div>';
   }
 
-  // ===== 13/12 (المالك): كل جهات الشحن — بوسطة + شحن المصنع (مناديب تراث) =====
-  function FAC() { return S.data.fac || { orders: [], couriers: [], ledger: {}, sup: [], car: {}, cols: [], notes: [], rule: {} }; }
-  function facRows() {
-    var F = FAC(), c = F.cols, f = S.f, q = S.q.trim();
-    if (S.car === 'bosta') return [];
-    return (F._o || (F._o = F.orders.map(function (x) { var o = {}; c.forEach(function (k, i) { o[k] = x[i]; }); return o; }))).filter(function (o) {
-      if (S.car.indexOf('c:') === 0 && o.cid !== S.car.slice(2)) return false;
-      if (q && String(o.id).indexOf(q) < 0) return false;
-      var d = o.day; if (f.from && (!d || d < f.from)) return false; if (f.to && (!d || d > f.to)) return false;
-      if (f.prod && o.prod !== f.prod) return false; if (f.gov && o.gov !== f.gov) return false; return true;
-    });
-  }
-  function carrierBar() {
-    var F = FAC(), it = [['all', 'كل جهات الشحن'], ['bosta', 'بوسطة بس'], ['fac', 'شحن المصنع بس']].concat(F.couriers.map(function (c) { return ['c:' + c.id, 'المندوب: ' + c.name]; }));
-    return '<div class="noprint" style="margin:6px 0 10px"><span class="sub" style="margin-inline-end:8px">جهة الشحن:</span>' + seg('car', it, S.car) + '</div>';
-  }
-  // آخر توريد لكل جهة + مؤشر إن الصفحة أقدم من المصادر
+  // آخر توريد من بوسطة + مؤشر إن الصفحة أقدم من المصادر
   function lastTransfers(R) {
     var all = rows(), g = {};
     all.forEach(function (r) { var id = r.tid || r.tidOld; if (!id) return; var x = g[id] || (g[id] = { id: id, n: 0, net: 0, trd: '', trdOld: '', bam: null, inDet: 0 }); x.n++; x.net += r.net || 0; if (r.trd) x.trd = String(r.trd).slice(0, 10); if (r.trdOld) x.trdOld = r.trdOld; if (r.bam !== null) x.bam = r.bam; if (r.tid) x.inDet++; });
     var L = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return (b.trd || b.trdOld) < (a.trd || a.trdOld) ? -1 : 1; }), b = L[0];
-    var F = FAC(), body = '';
-    if (b) body += '<tr><td class="b">بوسطة</td><td class="num">' + esc(b.id) + '</td><td>' + dshort(b.trd || b.trdOld) + (b.trd ? '' : ' <span class="sub">(من الماليات القديمة — بوسطة لسه مسجّلتهوش على الشحنات)</span>') + '</td><td class="e">' + n(b.n) + '</td><td class="e">' + n(b.net) + '</td><td class="e">' + N0(b.bam) + '</td><td class="e"><span class="sub">بيظهر في الحسابات (تقديرها = الصافي − 15 لو المبلغ الفعلي مش متسجل)</span></td><td class="e"><span class="sub">مفيش مستند بنكي مربوط</span></td></tr>';
-    F.couriers.forEach(function (c) { body += '<tr><td class="b">المندوب: ' + esc(c.name) + '</td><td class="sub">توريد نقدي</td><td>' + dshort(c.lastSup) + '</td><td class="e">—</td><td class="e">—</td><td class="e">' + N0(c.lastSupAmt) + '</td><td class="e"><span class="sub">«توريدات المناديب»</span></td><td class="e"><span class="sub">مفيش مستند مربوط</span></td></tr>'; });
+    var body = '';
+    if (b) body += '<tr><td class="b">بوسطة</td><td class="num">' + esc(b.id) + '</td><td>' + dshort(b.trd || b.trdOld) + (b.trd ? '' : ' <span class="sub">(من الماليات القديمة — بوسطة لسه مسجّلتهوش على الشحنات)</span>') + '</td><td class="e">' + n(b.n) + '</td><td class="e">' + n(b.net) + '</td><td class="e"><span class="sub">لم يثبت بعد</span></td><td class="e"><span class="sub">برا النطاق</span></td></tr>';
     var stale = all.filter(function (r) { return (r.tidOld && r.tidOld !== r.tid) || (r.trdOld && !r.trd); });
     var warn = stale.length ? '<p class="msg" style="border-color:var(--amb,#c80)">⚠ بيانات بوسطة في الصفحة أقدم من «ماليات الشحنات»: ' + n(stale.length) + ' شحنة ليها تحويل في الماليات ومش متسجّل عندنا من بوسطة لسه (صافيهم ' + n(sum(stale, function (r) { return r.net; })) + ' ج). المزامنة المستقلة بتعيد قراءتهم أول ما تتشغل.</p>' : '';
-    return warn + confBreak() + sec('آخر توريد لكل جهة شحن', table([['الجهة'], ['المرجع'], ['التاريخ'], ['شحنات', 1], ['صافي الشحنات', 1], ['المعلن من الجهة', 1], ['المسجل في الحسابات', 1], ['المستلم فعلاً', 1]], body), 'كل مرحلة منفصلة — الفرق بينهم بيتحسب لما المرحلة تتوفر');
+    return warn + confBreak() + sec('آخر توريد من بوسطة', table([['الجهة'], ['رقم الدفعة'], ['تاريخ التحويل'], ['شحنات', 1], ['صافي الشحنات', 1], ['مبلغ التحويل الفعلي', 1], ['الوصول لحساب تراث', 1]], body), 'صافي الشحنات مش مبلغ التحويل الفعلي • حقل cashout.amount من بوسطة مش بيساوي صافي الشحنات فمش بيتعرض كمبلغ تحويل • من بيانات بوسطة بس');
   }
   // 13/12 (المالك): تفصيل التوريد — المتوقع / المعلن من بوسطة / المؤكد من المالك / المثبت بمستند — كل رقم لوحده
   function confBreak() {
-    var C = S.data.ownerConf || [], all = rows(), fee = S.data.accFee || 0;
+    var C = S.data.ownerConf || [], all = rows();
     return C.map(function (c) {
       var inB = all.filter(function (r) { return r.tid === c.ref || r.tidOld === c.ref; });
       var cand = all.filter(function (r) { return r.tid === c.ref || r.tidOld === c.ref || (String(r.trdOld || '') === c.day) || (!r.trd && !r.tid && String(r.nxt || '').slice(0, 10) === c.day); });
       var netC = sum(cand, function (r) { return r.net; }), netB = sum(inB, function (r) { return r.net; }), bam = (inB.filter(function (r) { return r.bam !== null; })[0] || {}).bam;
-      var est = netC === null ? null : Math.round(netC - fee);
       var L = [['صافي الشحنات المرشّحة للتوريد (دخلت المحفظة وميعادها أو تحويلها ' + c.day + ')', netC, n(cand.length) + ' شحنة — من الماليات والمسار المستقل'],
-        ['رسوم التحويل المفترضة في الحسابات', -fee, 'افتراض في «صفحة الشحن» — مش متأكد إنها اتخصمت'],
-        ['التوريد المتوقع (رقم الحسابات)', est, 'صافي المرشّحة − ' + fee + '، متقرّب لأقرب جنيه في العرض'],
         ['صافي الشحنات اللي بوسطة سجّلتها في الدفعة', netB, n(inB.length) + ' شحنة لحد آخر قراءة'],
-        ['مبلغ التحويل المعلن من بوسطة', bam === undefined ? null : bam, bam === undefined || bam === null ? 'بوسطة لسه ماسجلتهوش على الشحنات' : ''],
-        ['مبلغ التوريد المؤكد من ' + c.by, c.amt, 'تأكيد ' + c.at + ' — مش مستند بنكي'],
-        ['المبلغ المثبت بمستند مالي', null, 'مفيش مستند مربوط'],
-        ['الفرق: المؤكد − المتوقع', est === null ? null : Math.round((c.amt - est) * 100) / 100, ''],
-        ['الفرق غير المحسوم: المؤكد − صافي المرشّحة', netC === null ? null : Math.round((c.amt - netC) * 100) / 100, 'محتاج كشف المحفظة — مش عجز ولا زيادة']];
+        ['حقل cashout.amount من بوسطة (مش مبلغ التحويل)', bam === undefined ? null : bam, bam === undefined || bam === null ? 'بوسطة لسه ماسجلتهوش على الشحنات' : 'معناه مش موثق ومش بيساوي صافي الشحنات — مش داخل في أي حساب'],
+        ['مبلغ التوريد المؤكد من ' + c.by, c.amt, 'مرجع للتحقيق بس (تأكيد ' + c.at + ') — مش مستخرج من بوسطة ومش طريقة تشغيل'],
+        ['الفرق غير المحسوم: المؤكد − صافي المرشّحة', netC === null ? null : Math.round((c.amt - netC) * 100) / 100, 'بيتحسم تلقائي لما بوسطة تسجّل مبلغ الدفعة — مش عجز ولا زيادة']];
       return sec('تفصيل التوريد ' + esc(c.ref) + ' — ' + esc(c.day), table([['البند'], ['المبلغ', 1], ['المصدر / الملاحظة']], L.map(function (x) { return '<tr><td class="b">' + x[0] + '</td><td class="e b">' + N0(x[1] === null ? null : Math.round(x[1] * 100) / 100) + '</td><td class="sub">' + x[2] + '</td></tr>'; }).join('')), 'كل بند منفصل — مفيش رقم بيتحسب مرتين');
     }).join('');
   }
   // مكان فلوس تراث — كل مبلغ في مرحلة واحدة بس (مفيش تكرار)
   function whereMoney(R) {
-    var F = FAC(), st = function (k) { var a = R.filter(function (r) { return r.stage === k; }); return { c: a.length, v: sum(a, function (r) { return k <= 4 ? (r.net !== null ? r.net : r.col) : r.net; }) }; };
+    var st = function (k) { var a = R.filter(function (r) { return r.stage === k; }); return { c: a.length, v: sum(a, function (r) { return k <= 4 ? (r.net !== null ? r.net : r.col) : r.net; }) }; };
     var s2 = st(2), s3 = st(3), s4 = st(4), s6 = st(6), s7 = st(7), s8 = st(8);
-    var cs = (S.car === 'all' || S.car === 'fac') ? F.couriers : (S.car.indexOf('c:') === 0 ? F.couriers.filter(function (c) { return 'c:' + c.id === S.car; }) : []);
-    var cr = sum(cs, function (c) { return c.bal; });
     var L = [['اتحصّلت ولسه مادخلتش محفظة بوسطة', s2.v === null && s3.v === null && s4.v === null ? null : (s2.v || 0) + (s3.v || 0) + (s4.v || 0), s2.c + s3.c + s4.c, 'بوسطة (المسار المستقل)', 'الصافي لو موجود، غير كده المحصّل قبل رسوم بوسطة'],
       ['في محفظة بوسطة', s6.v, s6.c, 'بوسطة', 'مثبت من بوسطة'], ['مدرجة في دفعة ولسه مفيش تحويل مسجّل', s7.v, s7.c, 'بوسطة', 'مثبت من بوسطة — التحويل لسه'],
       ['تحويلات صادرة ولسه الاستلام مش مثبت', s8.v, s8.c, 'بوسطة', 'تاريخ تحويل من بوسطة مش مستند بنك']];
     var tot = sum(L, function (x) { return x[1]; });
-    // 13/12 (المالك): مبالغ المناديب مش «عهدة» من غير دليل — بتتعرض لوحدها ومش داخلة في الإجمالي
-    var un = sum(cs, function (c) { return c.bal; });
-    return sec('مكان فلوس تراث دلوقتي', table([['المكان'], ['المبلغ', 1], ['عدد', 1], ['المصدر'], ['حالة الإثبات']], L.map(function (x) { return '<tr><td class="b">' + x[0] + '</td><td class="e b">' + N0(x[1]) + '</td><td class="e">' + n(x[2]) + '</td><td class="sub">' + x[3] + '</td><td class="sub">' + x[4] + '</td></tr>'; }).join(''),
-      '<tfoot><tr class="tot"><td>إجمالي فلوس بوسطة اللي لسه ماثبتش وصولها لحسابات تراث</td><td class="e">' + N0(tot) + '</td><td></td><td></td><td></td></tr><tr><td>اللي ثبت وصوله لحسابات تراث</td><td class="e"><span class="sub">غير متاح</span></td><td></td><td class="sub">مفيش مصدر بنكي مربوط</td><td></td></tr>' + (cs.length ? '<tr><td>شحن المصنع: مبالغ لم تتم مطابقتها مع التوريدات</td><td class="e">' + N0(un) + '</td><td></td><td class="sub">كشف المناديب − توريدات مربوطة بالمندوب</td><td class="sub">مش عهدة مثبتة — التوريد ممكن يكون حصل ومش مربوط باسم المندوب</td></tr>' : '') + '</tfoot>'), 'كل شحنة في مكان واحد بس • مبالغ المناديب برا الإجمالي • غياب الإثبات هنا ≠ إن التوريد ماحصلش');
+    return sec('مكان فلوس تراث عند بوسطة دلوقتي', table([['المكان'], ['المبلغ', 1], ['عدد', 1], ['المصدر'], ['حالة الإثبات']], L.map(function (x) { return '<tr><td class="b">' + x[0] + '</td><td class="e b">' + N0(x[1]) + '</td><td class="e">' + n(x[2]) + '</td><td class="sub">' + x[3] + '</td><td class="sub">' + x[4] + '</td></tr>'; }).join(''),
+      '<tfoot><tr class="tot"><td>إجمالي فلوس بوسطة اللي لسه ماثبتش وصولها لحساب تراث</td><td class="e">' + N0(tot) + '</td><td></td><td></td><td></td></tr><tr><td>اللي ثبت وصوله لحساب تراث</td><td class="e"><span class="sub">غير متاح</span></td><td></td><td class="sub">برا نطاق الصفحة</td><td></td></tr>' + '</tfoot>'), 'كل شحنة في مكان واحد بس • غياب الإثبات هنا ≠ إن التوريد ماحصلش');
   }
-  // الملخص لكل جهة شحن — المقامات مكتوبة
-  function carrierSummary(R) {
-    var F = FAC(), C = F.car || {}, fo = facRows(), A = srAgg_(R), body = '';
-    var row = function (name, x) { return '<tr><td class="b">' + name + '</td>' + x.map(function (v) { return '<td class="e">' + v + '</td>'; }).join('') + '</tr>'; };
-    if (S.car === 'all' || S.car === 'bosta') { var cl = (A.nDel || 0) + (A.nRet || 0); body += row('بوسطة', [n(A.n), n(A.nDel), n(A.nTransit), n(A.nRet), n(A.nExc), cl ? pc(A.nDel / cl) : '—', cl ? pc(A.nRet / cl) : '—', N0(A.m1), N0(A.m3), N0(sum(R, function (r) { return r.fees; })), N0(A.m4)]); }
-    if (S.car !== 'bosta') { var d = cnt(fo, function (o) { return o.st === 'تم التسليم'; }), rt = cnt(fo, function (o) { return o.st === 'مرتجع'; }), cl2 = d + rt;
-      body += row(S.car.indexOf('c:') === 0 ? 'المندوب' : 'شحن المصنع', [n(fo.length), n(d), n(cnt(fo, function (o) { return o.st === 'شحن المصنع'; })), n(rt), n(cnt(fo, function (o) { return o.kind === 'استبدال'; })), cl2 ? pc(d / cl2) : '—', cl2 ? pc(rt / cl2) : '—', N0(sum(fo, function (o) { return o.st === 'تم التسليم' ? o.v : null; })), N0(sum(fo, function (o) { return o.cash !== null ? o.cash : o.trn; })), N0(cl2 * (F.rule.facFee || 0)), '<span class="sub">غير متاح</span>']); }
-    var other = Object.keys(C).filter(function (k) { return k !== 'بوسطة' && k !== 'شحن المصنع'; }).map(function (k) { return esc(k) + ' ' + n(C[k].n); }).join(' • ');
-    return sec('الملخص لكل جهة شحن', table([['الجهة'], ['شحنات/طلبات', 1], ['اتسلّم', 1], ['لسه في الطريق', 1], ['مرتجع', 1], ['استبدال', 1], ['نسبة التسليم', 1], ['نسبة المرتجع', 1], ['قيمة المسلّم', 1], ['التحصيل', 1], ['الرسوم والمصروفات', 1], ['صافي دخل المحفظة', 1]], body),
-      'النسب = اتسلّم أو مرتجع ÷ (اتسلّم + مرتجع) — المفتوح مش داخل في المقام • مصروف شحن المصنع = ' + (F.rule.facFee || '—') + ' ج للطلب اللي اتسلّم أو رجع (قاعدة الحسابات)' + (other ? ' • باقي الطلبات: ' + other : ''));
-  }
-  // جدول الرسوم الإضافية لصالح تراث بالفئات — بوسطة + المصنع
+  // جدول الرسوم الإضافية لصالح تراث بالفئات — شحنات بوسطة بس
   function torathFees(R) {
     var cats = [['5', '5 جنيهات'], ['10', '10 جنيهات'], ['15', '15 جنيهاً'], ['20', '20 جنيهاً'], ['0', 'دون رسوم'], ['r', 'فروق التقريب'], ['u', 'رسوم تاريخية غير محددة']], T = {};
     cats.forEach(function (c) { T[c[0]] = { n: 0, e: 0, c: 0, pn: 0 }; });
@@ -181,45 +146,80 @@
     R.forEach(function (r) { if (r.mst !== 4 || !r.cand) return; String(r.cand).split(' أو ').forEach(function (x) { var f = parseInt(x, 10); if (T[String(f)]) T[String(f)].pn++; }); });
     R.forEach(function (r) { if (r.mst < 1 || r.mst > 4 || !(r.ecod > 0) && r.mst !== 4) return; var got = r.code === 45;
       if (r.mst === 1) add('0', 0, got); else if (r.mst === 2 || r.mst === 3) { add(String(r.efee), r.efee, got); if (r.ernd) add('r', r.ernd, got); } else if (r.mst === 4) add('u', r.cdiff || 0, got); });
-    facRows().forEach(function (o) { if (o.fee) { add('20', o.fee, true); if (o.rnd) add('r', o.rnd, true); } });
     var tot = { n: 0, e: 0, c: 0 }; ['5', '10', '15', '20', 'r'].forEach(function (k) { tot.e += T[k].e; tot.c += T[k].c; });
     var body = cats.map(function (c) { var x = T[c[0]], u = c[0] === 'u'; return '<tr><td class="b">' + c[1] + '</td><td class="e">' + n(x.n) + '</td><td class="e">' + (u ? '<span class="sub">غير محدد</span>' : n(x.e)) + '</td><td class="e">' + (u ? '<span class="sub">غير محدد</span>' : n(x.c)) + '</td><td class="e">' + (u ? '—' : n(x.e - x.c)) + '</td><td class="e">' + (x.pn ? n(x.pn) : '—') + '</td></tr>'; }).join('');
-    return sec('الرسوم الإضافية المحصّلة لصالح تراث', table([['فئة الرسوم'], ['عدد (مثبت)', 1], ['المتوقع تحصيله', 1], ['المحصّل فعلاً', 1], ['غير المحصّل', 1], ['احتمالات (مش إيراد)', 1]], body,
+    return sec('الرسوم الإضافية الخاصة بتراث على شحنات بوسطة', table([['فئة الرسوم'], ['عدد (مثبت)', 1], ['المتوقع تحصيله', 1], ['المحصّل فعلاً', 1], ['غير المحصّل', 1], ['احتمالات (مش إيراد)', 1]], body,
       '<tfoot><tr class="tot"><td>إجمالي المثبت (الرسوم + التقريب)</td><td></td><td class="e">' + n(tot.e) + '</td><td class="e">' + n(tot.c) + '</td><td class="e">' + n(tot.e - tot.c) + '</td><td></td></tr></tfoot>'),
-      'رسوم تراث مش من مصروفات بوسطة — جوه التحصيل ومش بتتخصم كمصروف • «غير محدد تاريخياً» برا الإجمالي (الفرق اللي يساوي فئة من غير قاعدة مثبتة) • المصنع: المحصّل محسوب بقاعدة الكشف مش متسجّل لكل طلب');
+      'رسوم تراث مش من مصروفات بوسطة — جوه التحصيل ومش بتتخصم كمصروف • «غير محدد تاريخياً» برا الإجمالي (الفرق اللي يساوي فئة من غير قاعدة مثبتة)');
   }
-  function tFac() {
-    var F = FAC(), fo = facRows(), cs = S.car.indexOf('c:') === 0 ? F.couriers.filter(function (c) { return 'c:' + c.id === S.car; }) : F.couriers;
-    var h = '<p class="pgs" style="font-size:13px">' + F.notes.map(esc).join(' • ') + '</p>';
-    var cr = cs.map(function (c) { var a = fo.filter(function (o) { return o.cid === c.id; }), d = a.filter(function (o) { return o.st === 'تم التسليم'; }), rt = cnt(a, function (o) { return o.st === 'مرتجع'; });
-      var cash = sum(d, function (o) { return o.cash; }), fee = sum(d, function (o) { return o.fee; }), rnd = sum(d, function (o) { return o.rnd; }), wage = (d.length + rt) * (F.rule.facFee || 0);
-      var days = c.lastSup ? Math.floor((Date.now() - Date.parse(c.lastSup)) / 864e5) : null;
-      return '<tr data-sr="led" data-v="' + esc(c.id) + '" style="cursor:pointer"><td class="b">' + esc(c.name) + ' <span class="sub num">' + esc(c.id) + '</span></td><td class="e">' + n(a.length) + '</td><td class="e">' + n(d.length) + '</td><td class="e">' + n(cnt(a, function (o) { return o.st === 'شحن المصنع'; })) + '</td><td class="e">' + n(rt) + '</td><td class="e">' + N0(sum(d, function (o) { return o.v; })) + '</td><td class="e">' + N0(cash) + '</td><td class="e">' + N0(sum(d, function (o) { return o.trn; })) + '</td><td class="e">' + N0(fee) + '</td><td class="e">' + N0(rnd) + '</td><td class="e">' + n(wage) + '</td><td class="e b">' + N0(c.bal) + '</td><td>' + dshort(c.lastSup) + '</td><td class="e">' + N0(days) + '</td></tr>'; }).join('');
-    h += sec('المناديب', table([['المندوب'], ['طلبات', 1], ['اتسلّم', 1], ['لسه معاه', 1], ['مرتجع', 1], ['قيمة المسلّم', 1], ['تحصيل متوقع (محسوب)', 1], ['العميل حوّل', 1], ['رسوم تراث', 1], ['التقريب', 1], ['مصروف الشحن (150)', 1], ['لم تتم مطابقته مع التوريدات', 1], ['آخر توريد مربوط بالمندوب'], ['أيام', 1]], cr), 'دوس على المندوب لكشف الحساب • «التحصيل» محسوب بقاعدة الكشف (المثبت: غير متاح) • «لم تتم مطابقته» مش عهدة: التوريد ممكن يكون في «سجل التوريدات» من غير اسم المندوب • الأجور: غير متاح');
-    var sg = ['الطلب مسجل', 'اتجهّز', 'استلمه المندوب', 'خرج للتوصيل', 'اتسلّم للعميل', 'اتحصّلت الفلوس', 'أجرة ومصروف محددين', 'صافي المستحق محدد', 'اتورّد', 'الاستلام المالي مثبت', 'مطابقة كاملة'];
-    var stg = function (o) { var k = 1; if (o.as) k = 3; if (o.st === 'شحن المصنع') k = Math.max(k, 4); if (o.st === 'تم التسليم') { k = 5; if (o.cash !== null || o.trn !== null) k = 8; } return k; };
-    var g = byKey(fo, function (o) { return stg(o); });
-    h += sec('مراحل مطابقة شحن المصنع', table([['المرحلة'], ['طلبات', 1], ['القيمة', 1]], sg.map(function (t, i) { var a = g[i + 1] || []; return '<tr><td class="b">' + (i + 1) + '. ' + t + '</td><td class="e">' + n(a.length) + '</td><td class="e">' + (a.length ? N0(sum(a, function (o) { return o.v; })) : '—') + '</td></tr>'; }).join('')),
-      'المرحلة 9 (اتورّد) مابتتحددش لكل طلب: التوريد متسجّل بالإجمالي لكل مندوب • 10 و11 محتاجين مستند استلام');
-    var L = fo.slice().sort(function (a, b) { return (a.day || '') < (b.day || '') ? 1 : -1; }).slice(0, 200);
-    h += sec('طلبات شحن المصنع', table([['الطلب'], ['اليوم'], ['الحالة'], ['المندوب'], ['المحافظة'], ['المنتج'], ['القيمة', 1], ['الدفع'], ['الكاش المطلوب', 1], ['رسوم', 1], ['تقريب', 1]], L.map(function (o) { return '<tr><td class="b num">' + esc(o.id) + '</td><td>' + dshort(o.day) + '</td><td>' + esc(o.st) + '</td><td>' + esc(o.cname) + '</td><td>' + esc(o.gov || '—') + '</td><td>' + esc(o.prod || '—') + '</td><td class="e">' + N0(o.v) + '</td><td>' + esc(o.ps || o.pay || '—') + '</td><td class="e">' + N0(o.cash) + '</td><td class="e">' + N0(o.fee) + '</td><td class="e">' + N0(o.rnd) + '</td></tr>'; }).join('')), 'أحدث 200 — من غير أي بيانات عميل');
-    return h + ledger();
+  // ===== 13/12 (المالك 18:11): إجماليات بالفترة + كشف حساب بوسطة — من بيانات بوسطة بس، كل رقم من حساب واحد =====
+  function M0(v) { return v === null || v === undefined ? '<span class="sub">—</span>' : n(v); } // جوه الكشوف: «—» = مفيش حركة في اليوم/الفترة دي
+  function wk(d) { var t = Date.parse(d + 'T00:00:00Z'); if (!isFinite(t)) return ''; var x = new Date(t), dw = (x.getUTCDay() + 1) % 7; return new Date(t - dw * 864e5).toISOString().slice(0, 10); } // الأسبوع من السبت
+  function pkey(d, g) { d = String(d || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return ''; return g === 'd' ? d : g === 'w' ? wk(d) : g === 'm' ? d.slice(0, 7) : 'كل الفترة'; }
+  // 13/12 (المالك 18:24): أساس تاريخ واحد لكل تقرير — مفيش خلط بين التواريخ
+  var BASES = [['odate', 'تاريخ الطلب'], ['sent', 'إنشاء الشحنة'], ['del', 'التسليم'], ['col', 'التحصيل (بديل: تاريخ التسليم)'], ['wal', 'دخول المحفظة'], ['trd', 'التحويل']];
+  function bdate(r, b) { var v = b === 'odate' ? r.odate : b === 'sent' ? r.sent : b === 'wal' ? r.wal : b === 'trd' ? r.trd : (r.code === 45 ? r.day : ''); return String(v || '').slice(0, 10); } // التحصيل بيحصل يوم التسليم — بوسطة مش بتدّي وقت تحصيل منفصل
+  // كل مؤشر ليه دالة واحدة — الملخص والفترات وكشف الحساب بيستخدموها
+  var MET = [['ov', 'قيمة الطلبات', null], ['exp', 'التحصيل المتوقع', function (r) { return r.codReq; }], ['col', 'التحصيل الفعلي', function (r) { return r.code === 45 ? r.col : null; }],
+    ['bf', 'مصروفات بوسطة', function (r) { return r.fees; }], ['t5', 'رسوم تراث 5', function (r) { return tf(r, 5); }], ['t10', 'رسوم تراث 10', function (r) { return tf(r, 10); }], ['t15', 'رسوم تراث 15', function (r) { return tf(r, 15); }], ['t20', 'رسوم تراث 20', function (r) { return tf(r, 20); }],
+    ['rnd', 'فروق التقريب', function (r) { return r.code === 45 && r.ernd ? r.ernd : null; }], ['due', 'صافي المستحقات', function (r) { return r.stage >= 2 && r.stage <= 7 ? r.net : null; }],
+    ['trf', 'صافي شحنات اتحولت', function (r) { return r.trd ? r.net : null; }], ['pend', 'أموال معلّقة', function (r) { return r.stage === 6 || r.stage === 7 ? r.net : null; }], ['un', 'فروق غير محسومة', function (r) { return r.mst === 5 ? r.unexp : null; }]];
+  function tf(r, f) { return r.code === 45 && (r.mst === 2 || r.mst === 3) && r.efee === f ? f : null; } // المثبت بس — المحتملة برا
+  function metTot(R, k) { if (k === 'ov') return ordVal(R); var f = MET.filter(function (m) { return m[0] === k; })[0][2]; return sum(R, f); }
+  function periodAgg(R, g, b) {
+    var P = {}, seen = {}, get = function (k) { if (!P[k]) { P[k] = { k: k, n: 0 }; MET.forEach(function (m) { P[k][m[0]] = null; }); } return P[k]; };
+    R.forEach(function (r) { var o = get(pkey(bdate(r, b), g) || 'بدون تاريخ'); o.n++;
+      MET.forEach(function (m) { var v; if (m[0] === 'ov') { if (r.move !== 'تسليم' || r.oval === null || r.oval === undefined) return; var ok = r.ord || ('t:' + r.t); if (seen[ok]) return; seen[ok] = 1; v = r.oval; } else v = m[2](r);
+        if (v === null || v === undefined || !isFinite(v)) return; o[m[0]] = (o[m[0]] || 0) + v; }); });
+    return Object.keys(P).sort().reverse().map(function (k) { return P[k]; });
   }
-  function ledger() {
-    var F = FAC(), c = F.couriers.filter(function (x) { return x.id === S.led; })[0]; if (!c) return '';
-    var L = (F.ledger[c.id] || []).filter(function (x) { return (!S.f.from || x[0] >= S.f.from) && (!S.f.to || x[0] <= S.f.to); });
-    var sp = F.sup.filter(function (x) { return x[2] === c.id; });
-    var body = L.map(function (x) { return '<tr><td>' + dshort(x[0]) + '</td>' + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<td class="e">' + N0(x[i]) + '</td>'; }).join('') + '<td class="e b">' + N0(x[8]) + '</td><td class="e">' + N0(x[9]) + '</td></tr>'; }).join('');
-    return sec('كشف حساب: ' + esc(c.name), '<p class="pgs">الرصيد الافتتاحي قبل ' + dshort(c.from) + ': <span class="sub">غير متاح (مش صفر)</span> • التوريدات المسجلة: ' + n(sp.length) + ' • <button type="button" class="mggs" data-sr="ledcsv">تصدير الكشف CSV</button> <button type="button" class="mggs" data-sr="ledclose">قفل الكشف</button></p>'
-      + table([['اليوم'], ['اتسند', 1], ['اتسلّم', 1], ['اتلغى', 1], ['مرتجع', 1], ['كاش اتحصّل', 1], ['العميل حوّل', 1], ['اتورّد', 1], ['لم تتم مطابقته بعد اليوم', 1], ['طلبات معاه', 1]], body), 'من «تقرير المناديب اليومي» — «كاش اتحصّل» محسوب • «اتورّد» = المربوط باسم المندوب بس');
+  function tPeriods(R) {
+    var g = S.gran, b = S.pb, L = periodAgg(R, g, b), tot = {}; MET.forEach(function (m) { tot[m[0]] = sum(L, function (x) { return x[m[0]]; }); });
+    var nd = (L.filter(function (x) { return x.k === 'بدون تاريخ'; })[0] || {}).n || 0;
+    var cov = BASES.map(function (x) { var c = cnt(R, function (r) { return !!bdate(r, x[0]); }); return '<tr><td class="b">' + x[1] + '</td><td class="e">' + n(c) + '</td><td class="e">' + n(R.length - c) + '</td><td class="e">' + (R.length ? pc(c / R.length) : '—') + '</td></tr>'; }).join('');
+    var body = L.slice(0, g === 'd' ? 60 : 200).map(function (x) { return '<tr><td class="b num">' + esc(x.k) + '</td><td class="e">' + n(x.n) + '</td>' + MET.map(function (m) { return '<td class="e">' + M0(x[m[0]]) + '</td>'; }).join('') + '</tr>'; }).join('');
+    return '<div class="noprint" style="margin:6px 0;display:flex;gap:10px;flex-wrap:wrap">' + seg('gran', [['d', 'يومي'], ['w', 'أسبوعي'], ['m', 'شهري'], ['a', 'تاريخي']], g) + seg('pb', BASES, b) + '</div>'
+      + sec('الإجماليات حسب الفترة — أساس التاريخ: ' + (BASES.filter(function (x) { return x[0] === b; })[0] || [0, ''])[1], table([['الفترة'], ['شحنات', 1]].concat(MET.map(function (m) { return [m[1], 1]; })), body, '<tfoot><tr class="tot"><td>الإجمالي</td><td class="e">' + n(R.length) + '</td>' + MET.map(function (m) { return '<td class="e">' + N0(tot[m[0]]) + '</td>'; }).join('') + '</tr></tfoot>'),
+        '«—» = مفيش حركة • كل الأعمدة بنفس أساس التاريخ المختار — الشحنة في فترة واحدة بس • ' + (nd ? n(nd) + ' شحنة من غير التاريخ ده تحت «بدون تاريخ» • ' : '') + 'أساس «التحصيل» = تاريخ التسليم كبديل — مش توقيت التحصيل الفعلي (بوسطة مش بتدّي وقت تحصيل منفصل) • «صافي شحنات اتحولت» مش مبلغ مستلم • رسوم تراث المثبتة بس وبرا مصروفات بوسطة • الناقص فاضي مش صفر')
+      + sec('تغطية التواريخ لكل أساس', table([['أساس التاريخ'], ['شحنات ليها التاريخ', 1], ['من غيره («بدون تاريخ»)', 1], ['التغطية', 1]], cov), 'الشحنات اللي مالهاش التاريخ مش بتختفي — بتظهر تحت «بدون تاريخ» ومحسوبة في الإجمالي');
+  }
+  // كشف حساب بوسطة اليومي — كل عمود بتاريخه المكتوب، ومن غير ما فلوس تتعد مرتين في نفس العمود
+  function statement(R) {
+    var D = {}, get = function (d) { return D[d] || (D[d] = { d: d, col: null, bf: null, tf: null, rnd: null, wal: null, adj: null, bat: null, trf: null, nb: 0 }); }, add = function (o, f, v) { if (v === null || v === undefined || !isFinite(v)) return; o[f] = (o[f] || 0) + v; };
+    R.forEach(function (r) { var dd = bdate(r, 'del'); if (dd) { var o = get(dd); add(o, 'col', r.col); add(o, 'bf', r.fees); add(o, 'tf', tf(r, 5) || tf(r, 10) || tf(r, 15) || tf(r, 20)); add(o, 'rnd', r.code === 45 ? r.ernd || null : null); }
+      var w = bdate(r, 'wal'); if (w) { var o2 = get(w); add(o2, 'wal', r.net); add(o2, 'adj', (r.disc || 0) + (r.comp || 0) || null); }
+      if (r.tid && !r.trd) { var nx = String(r.nxt || '').slice(0, 10); if (nx) add(get(nx), 'bat', r.net); }
+      var t = bdate(r, 'trd'); if (t) add(get(t), 'trf', r.net); });
+    var nb = 0; batches(R).forEach(function (b) { if (!b.date) { nb++; return; } get(b.date).nb++; });
+    var bal = 0, out = Object.keys(D).sort().map(function (d) { var o = D[d]; o.mv = (o.wal || 0) - (o.trf || 0); bal += o.mv; o.bal = bal; return o; });
+    var C = [['col', 'التحصيل الفعلي'], ['bf', 'رسوم ومصروفات بوسطة'], ['tf', 'رسوم تراث (مثبتة)'], ['rnd', 'فروق التقريب'], ['wal', 'صافي الداخل للمحفظة'], ['adj', 'خصومات وتعويضات'], ['bat', 'مدرجة في دفعة ولسه ماتحولتش'], ['trf', 'صافي شحنات سجّلت بوسطة تاريخ تحويلها']];
+    var body = out.slice().reverse().slice(0, 120).map(function (o) { return '<tr><td class="num">' + esc(o.d) + '</td>' + C.map(function (c) { return '<td class="e">' + M0(o[c[0]]) + '</td>'; }).join('') + '<td class="e">' + (o.nb ? n(o.nb) : '') + '</td><td class="e"><span class="sub">غير متاح</span></td><td class="e">' + n(o.mv) + '</td><td class="e b">' + n(o.bal) + '</td></tr>'; }).join('');
+    var now6 = sum(R, function (r) { return r.stage === 6 ? r.net : null; }), now7 = sum(R, function (r) { return r.stage === 7 ? r.net : null; });
+    var top = grid('حالة الفلوس عند بوسطة دلوقتي — كل رقم لوحده', [kpi('الرصيد الرسمي للمحفظة', '<span class="sub">غير متاح</span>', 'بوسطة مش بتدّيه في البيانات المتاحة'), kpi('الرصيد التراكمي المحسوب', n(bal), 'من أول التغطية — مش الرصيد الرسمي ومش المستحق الفعلي'),
+      kpi('أموال معلّقة (في المحفظة ولسه مش في دفعة)', money(now6)), kpi('مدرجة في دفعات ولسه ماتحولتش', money(now7)), kpi('صافي شحنات سجّلت بوسطة تاريخ تحويلها', money(sum(R, function (r) { return r.trd ? r.net : null; }))), kpi('مبالغ التحويل الفعلية المثبتة', '<span class="sub">غير متاح</span>', 'لم يثبت بعد من بوسطة')]);
+    return top + sec('كشف حساب بوسطة اليومي', table([['اليوم']].concat(C.map(function (c) { return [c[1], 1]; })).concat([['دفعات', 1], ['مبلغ التحويل الفعلي', 1], ['حركة الرصيد المحسوبة', 1], ['الرصيد التراكمي المحسوب', 1]]), body),
+      '«—» = مفيش حركة في اليوم ده • التحصيل والرسوم والتقريب بتاريخ التسليم كتاريخ بديل — مش توقيت التحصيل الفعلي • الداخل للمحفظة والخصومات بتاريخ دخول المحفظة • المدرج في دفعة بميعاد التوريد • المتحوّل بتاريخ التحويل من بوسطة • الرصيد المحسوب = الداخل للمحفظة − المتحوّل، من أول يوم في التغطية — مش الرصيد الرسمي للمحفظة، والرصيد الافتتاحي غير متاح مش صفر • مبلغ التحويل الفعلي مش موجود في بيانات بوسطة المتاحة' + (nb ? ' • ' + n(nb) + ' دفعة لسه من غير تاريخ تحويل' : ''));
   }
   // ---------- التبويبات ----------
+  // الملخص العام — كل رقم من حساب واحد (srAgg_ / feeAgg / batches)
+  function bostaSummary(R, A) {
+    var FA = feeAgg(R), cl = (A.nDel || 0) + (A.nRet || 0), nCan = cnt(R, function (r) { return r.code === 49; });
+    var st = function (lo, hi) { return sum(R, function (r) { return r.stage >= lo && r.stage <= hi ? (r.net !== null ? r.net : null) : null; }); };
+    var B = batches(R).filter(function (b) { return b.date; }), lb = B[0] || null, d = S.data.sources.det || {};
+    var un = sum(R, function (r) { return r.mst === 5 ? r.unexp : null; }), bd = null; // فروق الدفعات مش قابلة للحساب لحد ما بوسطة تدّي مبلغ التحويل الفعلي
+    return grid('بوسطة — الشحنات', [kpi('طلبات مرتبطة ببوسطة', n(A.nOrd + (S.data.matLinks || []).length), 'الطلب مرة واحدة' + ((S.data.matLinks || []).length ? ' • منهم ' + n(S.data.matLinks.length) + ' من شيت «مطابقة» من غير بيانات شحنة' : '')), kpi('شحنات', n(A.n), n(cnt(R, function (r) { return !r.ord; })) + ' منها غير مربوطة بطلب'), kpi('اتسلّمت', n(A.nDel)), kpi('قيد التوصيل', n(A.nTransit)), kpi('مرتجعة', n(A.nRet)), kpi('مستبدلة', n(A.nExc)), kpi('ملغاة', n(nCan)), kpi('اكتمال الربط بالطلبات', R.length ? pc(cnt(R, function (r) { return r.ord; }) / R.length) : '—', n(cnt(R, function (r) { return !r.ord; })) + ' شحنة من غير طلب — فلوسها داخلة في الإجماليات'), kpi('اكتمال البيانات المالية', R.length ? pc(cnt(R, function (r) { return r.net !== null && r.fees !== null; }) / R.length) : '—', n(cnt(R, function (r) { return r.net === null || r.fees === null; })) + ' شحنة صافيها أو رسومها ناقص'),
+        kpi('نسبة التسليم', cl ? pc(A.nDel / cl) : '—', 'من المنتهية'), kpi('نسبة المرتجعات', cl ? pc(A.nRet / cl) : '—', 'من المنتهية')])
+      + grid('بوسطة — الفلوس', [kpi('قيمة الطلبات', money(A.m1), 'طلبات التسليم — من غير تكرار'), kpi('التحصيل المطلوب', money(A.m2)), kpi('التحصيل الفعلي', money(A.m3), 'الشحنات المسلّمة'), kpi('رسوم بوسطة', money(A.fees)),
+        kpi('رسوم تراث الإضافية (مثبتة)', money(sum(['t5', 't10', 't15', 't20'], function (k) { return metTot(R, k); })), 'مش من رسوم بوسطة'), kpi('فروق التقريب (مثبتة)', money(metTot(R, 'rnd'))), kpi('صافي مستحقات تراث عند بوسطة', money(metTot(R, 'due')), 'لسه ماتحوّلتش'),
+        kpi('في المحفظة', money(st(6, 6)), 'حسب البيانات المتاحة — مش كشف محفظة'), kpi('دفعات معلّقة', money(st(7, 7)), 'في دفعة من غير تاريخ تحويل'), kpi('صافي شحنات اتحولت', money(A.m7), 'ليها تاريخ تحويل من بوسطة — مش مبلغ مستلم'),
+        kpi('فروق غير محسومة', money(metTot(R, 'un')), 'فروق تحصيل غير مبررة — فروق الدفعات غير قابلة للحساب لسه'), kpi('آخر توريد (صافي شحنات الدفعة)', lb ? money(lb.net) : '<span class="sub">غير متاح</span>', lb ? esc(lb.id) + ' — مبلغ التحويل الفعلي لم يثبت بعد من بوسطة' : ''),
+        kpi('تاريخ آخر توريد', lb ? esc(lb.date) : '<span class="sub">غير متاح</span>'), kpi('آخر تحديث للبيانات', d.lastOk ? '<span class="num">' + esc(cairo(d.lastOk)) + '</span>' : '<span class="sub">غير متاح</span>')]);
+  }
   function tSum(R) {
-    var A = srAgg_(R), h = lastTransfers(R) + whereMoney(R) + carrierSummary(R);
-    if (S.car !== 'all' && S.car !== 'bosta') return h;
+    var A = srAgg_(R), h = bostaSummary(R, A) + lastTransfers(R) + whereMoney(R) + tPeriods(R);
     h += grid('الشحنات', [kpi('كل الشحنات', n(A.n), n(A.nBosta) + ' مقروءة من بوسطة'), kpi('اتسلّمت', n(A.nDel)), kpi('مرتجع', n(A.nRet)), kpi('استرجاع', n(A.nCrp)), kpi('استبدال', n(A.nExc)), kpi('لسه في الطريق', n(A.nTransit))]);
     var M = [['1. قيمة الطلبات (تسليم)', A.m1, 'من شيت الطلبات'], ['2. المطلوب تحصيله', A.m2, 'cod من بوسطة'], ['3. المحصّل من العملاء', A.m3, 'الشحنات المسلّمة'], ['4. دخل محفظة بوسطة (صافي)', A.m4, 'deposited_at'],
-      ['5. في المحفظة ولم يتحوّل', A.m5, ''], ['6. مدرج في دفعة تحويل', A.m6, 'رقم تحويل'], ['7. حوّلته بوسطة فعلاً', A.m7, 'تاريخ تحويل من بوسطة — مش دليل استلام'], ['8. وصل لحسابات تراث', null, 'مفيش مصدر استلام معتمد'], ['9. اتطابق مالياً', null, 'محتاج المرحلة 8'], ['10. المتبقي والفروق', A.notWallet, 'انتهت ولم تدخل المحفظة + توريد غير مثبت']];
+      ['5. في المحفظة ولم يتحوّل', A.m5, ''], ['6. مدرج في دفعة تحويل', A.m6, 'رقم تحويل'], ['7. حوّلته بوسطة فعلاً', A.m7, 'تاريخ تحويل من بوسطة — مش دليل استلام'], ['8. وصل لحساب تراث', null, 'برا نطاق الصفحة'], ['9. اتطابق مالياً', null, 'محتاج المرحلة 8'], ['10. المتبقي والفروق', A.notWallet, 'انتهت ولم تدخل المحفظة + توريد غير مثبت']];
     h += sec('مراحل الفلوس — كل مرحلة منفصلة', table([['المرحلة'], ['المبلغ (ج.م)', 1], ['ملاحظة']], M.map(function (x) { return '<tr><td class="b">' + x[0] + '</td><td class="e b">' + (x[1] === null ? '<span class="sub">غير متاح</span>' : n(x[1])) + '</td><td class="sub">' + x[2] + '</td></tr>'; }).join('')), 'دخول المحفظة ≠ استلام تراث • مرور الموعد ≠ توريد');
     h += sec('الشحنات حسب مرحلة الفلوس', table([['المرحلة'], ['عدد', 1], ['الصافي (ج.م)', 1]], S.data.stages.slice(1).map(function (t, i) { var x = A.stage[i + 1]; return '<tr data-sr="stage" data-v="' + (i + 1) + '" style="cursor:pointer"><td class="b">' + (i + 1) + '. ' + t + '</td><td class="e">' + n(x.c) + '</td><td class="e">' + (x.c ? N0(x.v) : '—') + '</td></tr>'; }).join('')));
     h += oldImpact(R);
@@ -234,12 +234,14 @@
   }
   function shipRow(r) {
     var st = S.data.stages[r.stage] || '', bad = r.m.indexOf('0') >= 0;
-    return '<tr data-sr="open" data-v="' + esc(r.t) + '" style="cursor:pointer"><td class="b num">' + esc(r.t) + '</td><td class="num">' + esc(r.ord || '—') + '</td><td>' + esc(r.move) + '</td><td>' + esc(r.st) + '</td><td>' + esc(r.prod || '—') + '</td><td>' + esc(r.bsz || '—') + '</td><td class="e">' + N0(r.col) + '</td><td class="e">' + N0(r.fees) + '</td><td class="e">' + N0(r.net) + '</td><td>' + esc(st) + '</td><td>' + esc(MSTS[r.mst] || '—') + '</td><td>' + (bad ? '<span class="bad" style="padding:2px 8px;border-radius:8px">' + esc(r.m) + '</span>' : '<span class="num">' + esc(r.m) + '</span>') + '</td></tr>';
+    return '<tr data-sr="open" data-v="' + esc(r.t) + '" style="cursor:pointer"><td class="b num">' + esc(r.t) + '</td><td class="num">' + (r.ord ? esc(r.ord) : '<span class="sub">غير مربوطة بطلب</span>') + '</td><td>' + esc(r.move) + '</td><td>' + esc(r.st) + '</td><td>' + esc(r.prod || '—') + '</td><td>' + esc(r.bsz || '—') + '</td><td class="e">' + N0(r.col) + '</td><td class="e">' + N0(r.fees) + '</td><td class="e">' + N0(r.net) + '</td><td>' + esc(st) + '</td><td>' + esc(MSTS[r.mst] || '—') + '</td><td>' + (bad ? '<span class="bad" style="padding:2px 8px;border-radius:8px">' + esc(r.m) + '</span>' : '<span class="num">' + esc(r.m) + '</span>') + '</td></tr>';
   }
   var SHIPH = [['تتبع'], ['طلب'], ['الحركة'], ['الحالة'], ['المنتج'], ['الحجم المحاسَب'], ['المحصّل', 1], ['الرسوم', 1], ['الصافي', 1], ['مرحلة الفلوس'], ['مطابقة التحصيل'], ['المطابقة 1–7']];
   function tAll(R) {
-    var lim = 300, a = R.slice(0, lim);
-    return sec('كل الشحنات', table(SHIPH, a.map(shipRow).join('')), n(R.length) + ' شحنة' + (R.length > lim ? ' — ظاهر أول ' + lim + '، استخدم البحث أو التصدير للباقي' : '') + ' • المطابقة: 1 نجح، 0 فشل، - مش منطبق');
+    var lim = 300, a = R.slice(0, lim), ML = S.data.matLinks || [];
+    var mx = ML.length ? sec('طلبات مرتبطة ببوسطة من غير بيانات شحنة متاحة', table([['الطلب'], ['المنتج'], ['قيمة الطلب', 1], ['شحنات في «مطابقة»', 1], ['منها موجود في الصفحة', 1], ['اللي اتثبت']], ML.map(function (x) { return '<tr><td class="b num">' + esc(x.ord) + '</td><td>' + esc(x.prod || '—') + '</td><td class="e">' + N0(x.oval) + '</td><td class="e">' + n(x.nShip) + '</td><td class="e">' + n(x.shipInPage) + '</td><td class="sub">' + esc(x.proof) + '</td></tr>'; }).join('')),
+      'المصدر: شيت «مطابقة» في ملف بوسطة • الطلبات دي برا إجماليات التحصيل والرسوم والتحويلات لأن مفيش بيانات مالية لشحناتها من بوسطة • قيمة الطلب مش فلوس ضايعة') : '';
+    return mx + sec('كل الشحنات', table(SHIPH, a.map(shipRow).join('')), n(R.length) + ' شحنة' + (R.length > lim ? ' — ظاهر أول ' + lim + '، استخدم البحث أو التصدير للباقي' : '') + ' • المطابقة: 1 نجح، 0 فشل، - مش منطبق');
   }
   function tSize(R) {
     var B = R.filter(function (r) { return r.src === 'بوسطة'; }), h = '';
@@ -269,9 +271,6 @@
     return h + '<p class="pgs" style="font-size:13px">الوزن اللي بترجعه بوسطة = 1 في الشحنات المقروءة — قيمة افتراضية غير موثوقة، ومش بتتعرض كوزن. الأبعاد مش متاحة من بوسطة.</p>';
   }
   function tFees(R) {
-    var F0 = FAC(), fo = facRows(), facN = cnt(fo, function (o) { return o.st === 'تم التسليم' || o.st === 'مرتجع'; });
-    var facSec = sec('مصروفات شحن المصنع والمناديب', table([['البند'], ['المبلغ (ج.م)', 1], ['المصدر']], '<tr><td class="b">مصروف الشحن (' + n(F0.rule.facFee) + ' × ' + n(facN) + ' طلب اتسلّم أو رجع)</td><td class="e b">' + n(facN * (F0.rule.facFee || 0)) + '</td><td class="sub">قاعدة الحسابات FD_FACTORY_FEE</td></tr><tr><td class="b">أجور المناديب • الوقود والنقل • مصروفات إضافية</td><td class="e"><span class="sub">غير متاح</span></td><td class="sub">مش متسجلة لكل مندوب</td></tr>') , 'جهات شحن تانية: مفيش في النظام') ;
-    if (S.car !== 'all' && S.car !== 'bosta') return facSec + torathFees(R);
     var B = R.filter(function (r) { return r.src === 'بوسطة'; });
     var L = [['رسوم الشحن', 'ship'], ['رسوم التحصيل و COD', 'cfee'], ['التأمين', 'ins'], ['فتح الشحنة', 'open'], ['الضريبة', 'vat'], ['رسوم إضافية (5 أنواع + تجربة)', 'extra'], ['الخصومات (مرتجع + باقة + عروض)', 'disc'], ['التعويضات', 'comp']];
     var tot = sum(B, function (r) { return r.fees; });
@@ -279,7 +278,7 @@
     var mv = byKey(B, function (r) { return r.move; });
     var h = sec('الرسوم بالتفصيل (من بوسطة)', table([['البند'], ['المبلغ (ج.م)', 1], ['من الإجمالي', 1]], body, '<tfoot><tr class="tot"><td>إجمالي رسوم بوسطة</td><td class="e">' + N0(tot) + '</td><td></td></tr></tfoot>'), 'تراث بتشحن مجاناً — الرسوم دي تكلفة على تراث');
     h += sec('الرسوم حسب الحركة', table([['الحركة'], ['شحنات', 1], ['الرسوم', 1], ['متوسط', 1]], Object.keys(mv).map(function (k) { var a = mv[k], v = sum(a, function (r) { return r.fees; }); return '<tr><td class="b">' + esc(k) + '</td><td class="e">' + n(a.length) + '</td><td class="e">' + N0(v) + '</td><td class="e">' + (v !== null ? n(v / a.length) : '—') + '</td></tr>'; }).join('')), 'رسوم المرتجع والاستبدال من نفس الحقول — بوسطة مش بتفصلها في بند مستقل');
-    return h + (S.car === 'all' ? facSec : '') + torathFees(R) + feeReport(R);
+    return h + torathFees(R) + feeReport(R);
   }
   // الرسوم الإضافية اللي بيدفعها العميل (منفصلة عن رسوم بوسطة اللي تراث بتتحملها) — حساب واحد هنا
   function feeAgg(a) {
@@ -312,16 +311,20 @@
     var wrow = function (r) { var note = r.stage === 7 ? 'في دفعة ولسه مفيش تاريخ تحويل من بوسطة' : (r.nxt ? 'مستنية دورة التحويل' : 'مفيش ميعاد توريد من بوسطة'); var late = r.wdays !== null && r.wdays > 7 ? ' • أقدم من النمط الملحوظ (التحويل بعد 2–4 أيام)' : ''; return '<tr data-sr="open" data-v="' + esc(r.t) + '" style="cursor:pointer"><td class="b num">' + esc(r.t) + '</td><td>' + esc(r.st) + '</td><td>' + dshort(r.day) + '</td><td>' + dshort(r.wal) + '</td><td>' + dshort(r.nxt) + '</td><td class="e">' + N0(r.wdays) + '</td><td class="num">' + esc(r.tid || '—') + '</td><td class="e">' + N0(r.net) + '</td><td class="sub">' + note + late + '</td></tr>'; };
     h += grid('فلوس في بوسطة ولسه ماتحوّلتش', [kpi('في المحفظة ولم يتحوّل', money(sum(w6, function (r) { return r.net; })), n(w6.length) + ' شحنة'), kpi('في دفعة من غير تاريخ تحويل', money(sum(w7, function (r) { return r.net; })), n(w7.length) + ' شحنة'), kpi('الإجمالي', money(sum(W, function (r) { return r.net; })), 'مش متأخرة ولا مفقودة تلقائياً — مفيش تعاقد متاح للحكم')]);
     h += sec('تفاصيل الفلوس المنتظرة', table(WH, W.sort(function (a, b) { return (a.wal || '') < (b.wal || '') ? -1 : 1; }).map(wrow).join('')), 'حالة التأخير حسب التعاقد: غير متاحة — المعروض مقارنة بالنمط الملحوظ بس');
-    var Fc = FAC().couriers.filter(function (c) { return c.bal; }), bk2 = [['1–3', 0, 3], ['4–7', 4, 7], ['8–14', 8, 14], ['15–30', 15, 30], ['أكتر من 30 أو ماورّدش خالص', 31, 1e9]];
-    if (S.car !== 'bosta' && Fc.length) h += sec('مبالغ المناديب اللي لم تتم مطابقتها — حسب آخر توريد مربوط بالاسم', table([['من آخر توريد مربوط'], ['مناديب', 1], ['لم تتم مطابقته', 1]], bk2.map(function (b) { var a = Fc.filter(function (c) { var d = c.lastSup ? Math.floor((Date.now() - Date.parse(c.lastSup)) / 864e5) : 1e8; return d >= b[1] && d <= b[2]; }); return '<tr><td class="b">' + b[0] + '</td><td class="e">' + n(a.length) + '</td><td class="e">' + N0(sum(a, function (c) { return c.bal; })) + '</td></tr>'; }).join('')), 'ميعاد التوريد المعتمد مش متسجل — مفيش حكم بالتأخير • مش عهدة مثبتة');
     var lst = open.slice().sort(function (a, b) { return (a.day || '') < (b.day || '') ? -1 : 1; }).slice(0, 150);
     return h + sec('أقدم المستحقات المفتوحة', table(SHIPH, lst.map(shipRow).join('')));
   }
+  // سجل تطور الدفعات — بيكتبه سير العمل 30 من نتايج المزامنة نفسها (من غير نداءات زيادة)، والقيم القديمة محفوظة
+  function blog() {
+    var L = S.data.batchLog || { ev: [], st: [] }; if (L.err && !L.ev.length) return sec('سجل تطور الدفعات', '<p class="msg">' + esc(L.err) + '</p>');
+    var ev = L.ev.slice().reverse().slice(0, 150).map(function (e) { return '<tr><td class="num">' + esc(cairo(e.at) || e.at) + '</td><td class="b num">' + esc(e.batch) + '</td><td>' + esc(e.event) + '</td><td>' + esc(e.field) + '</td><td class="num">' + esc(e.old) + '</td><td class="num">' + esc(e.new) + '</td><td class="e">' + n(e.added) + '</td><td class="e">' + n(e.removed) + '</td></tr>'; }).join('');
+    return sec('سجل تطور الدفعات', table([['الوقت'], ['الدفعة'], ['الحدث'], ['البند'], ['القيمة السابقة'], ['القيمة الجديدة'], ['شحنات اتضافت', 1], ['شحنات اتشالت', 1]], ev || '<tr><td colspan="8" class="sub">لسه مفيش أحداث</td></tr>'), n(L.st.length) + ' دفعة متابعة • بيتسجّل التغيير بس — مفيش تكرار لما مفيش تغيير • حقل cashout.amount محفوظ للتحقيق ومش مبلغ تحويل');
+  }
   function tBat(R) {
-    var B = batches(R), ok = B.filter(function (b) { return b.ok; }).length;
-    var body = B.map(function (b) { return '<tr data-sr="tid" data-v="' + esc(b.id) + '" style="cursor:pointer"><td class="b num">' + esc(b.id) + '</td><td>' + dshort(b.date) + '</td><td class="e">' + n(b.n) + '</td><td class="e">' + N0(b.col) + '</td><td class="e">' + N0(b.fees) + '</td><td class="e">' + N0((b.disc || 0) + (b.comp || 0)) + '</td><td class="e b">' + N0(b.net) + '</td><td class="e b">' + N0(b.bam) + '</td><td class="e">' + (b.diff === null ? '—' : (Math.abs(b.diff) < 1 ? n(0) : '<span class="bad" style="padding:2px 8px;border-radius:8px">' + n(b.diff) + '</span>')) + '</td><td class="e"><span class="sub">غير متاح</span></td><td>' + esc(b.st) + '</td></tr>'; }).join('');
-    return grid('الدفعات', [kpi('دفعات', n(B.length)), kpi('صافي الشحنات = مبلغ الدفعة', n(ok), 'من ' + n(B.length)), kpi('مطابقة كاملة', n(0), 'محتاجة استلام بنكي مثبت')])
-      + sec('دفعات التحويل', table([['رقم الدفعة'], ['تاريخ التحويل (بوسطة)'], ['شحنات', 1], ['التحصيل', 1], ['الرسوم والضريبة', 1], ['خصومات وتعويضات', 1], ['صافي الشحنات', 1], ['مبلغ الدفعة من بوسطة', 1], ['الفرق', 1], ['المستلم في الحسابات', 1], ['الحالة']], body), 'مبلغ الدفعة بيتكرر في كل شحنة — بيتحسب مرة واحدة • التاريخ من بوسطة مش تاريخ بنك مؤكد');
+    var B = batches(R), ok = B.filter(function (b) { return b.ok; }).length, ST = statement(R);
+    var body = B.map(function (b) { return '<tr data-sr="tid" data-v="' + esc(b.id) + '" style="cursor:pointer"><td class="b num">' + esc(b.id) + '</td><td>' + dshort(b.date) + '</td><td class="e">' + n(b.n) + '</td><td class="e">' + N0(b.col) + '</td><td class="e">' + N0(b.fees) + '</td><td class="e">' + N0((b.disc || 0) + (b.comp || 0)) + '</td><td class="e b">' + N0(b.net) + '</td><td class="e"><span class="sub">لم يثبت بعد</span></td><td class="e">' + (b.diff === null ? '—' : (Math.abs(b.diff) < 1 ? n(0) : '<span class="bad" style="padding:2px 8px;border-radius:8px">' + n(b.diff) + '</span>')) + '</td><td class="e"><span class="sub">غير متاح</span></td><td>' + esc(b.st) + '</td></tr>'; }).join('');
+    return grid('الدفعات', [kpi('دفعات', n(B.length)), kpi('دفعات ليها تاريخ تحويل من بوسطة', n(cnt(B, function (b) { return b.date; })), 'من ' + n(B.length)), kpi('دفعات مبلغ تحويلها الفعلي مثبت', n(0), 'بوسطة مش بتدّي المبلغ الفعلي في البيانات المتاحة')])
+      + sec('دفعات التحويل', table([['رقم الدفعة'], ['تاريخ التحويل (بوسطة)'], ['شحنات', 1], ['التحصيل', 1], ['الرسوم والضريبة', 1], ['خصومات وتعويضات', 1], ['صافي الشحنات', 1], ['مبلغ التحويل الفعلي', 1], ['الفرق', 1], ['الوصول لحساب تراث', 1], ['الحالة']], body), 'مبلغ التحويل الفعلي مش موجود في بيانات بوسطة المتاحة • التاريخ من بوسطة مش تاريخ بنك مؤكد • الوصول لحساب تراث برا نطاق الصفحة') + blog() + ST;
   }
   function tDiff(R) {
     var lv = LV.map(function (t, i) { var a = R.filter(function (r) { return r.m[i] !== '-'; }), ok = a.filter(function (r) { return r.m[i] === '1'; }).length; return '<tr><td class="b">' + (i + 1) + '. ' + t + '</td><td class="e">' + n(a.length) + '</td><td class="e">' + n(ok) + '</td><td class="e">' + n(a.length - ok) + '</td><td class="e">' + (a.length ? pc(ok / a.length) : '—') + '</td></tr>'; }).join('');
@@ -340,7 +343,7 @@
   }
   function drawer() {
     var r = rows().filter(function (x) { return x.t === S.open; })[0]; if (!r) return '';
-    var L = [['أُرسلت', r.sent], ['انتهت (تسليم/إرجاع)', r.day], ['دخلت محفظة بوسطة', r.wal], ['ميعاد التوريد المتوقع', r.nxt], ['تحويل من بوسطة (' + (r.tid || '—') + ')', r.trd], ['وصلت لحسابات تراث', null]];
+    var L = [['أُرسلت', r.sent], ['انتهت (تسليم/إرجاع)', r.day], ['دخلت محفظة بوسطة', r.wal], ['ميعاد التوريد المتوقع', r.nxt], ['تحويل من بوسطة (' + (r.tid || '—') + ')', r.trd], ['وصلت لحساب تراث (برا النطاق)', null]];
     var kv = function (k, v) { return '<tr><td class="b">' + k + '</td><td class="e">' + v + '</td></tr>'; };
     return '<div class="mgpop" role="dialog" aria-label="تفاصيل الشحنة" style="position:fixed;top:70px;inset-inline-end:16px;width:min(560px,calc(100vw - 32px));max-height:85vh"><div class="sh"><h2 class="num">' + esc(r.t) + '</h2><button type="button" class="mggs" data-sr="close">إغلاق ✕</button></div>'
       + '<p class="pgs">طلب ' + esc(r.ord || '—') + ' • ' + esc(r.move) + ' • ' + esc(r.st) + ' • ' + esc(r.gov || '') + ' • المصدر: ' + esc(r.src) + ' (' + esc(r.sync) + ')</p>'
@@ -353,8 +356,8 @@
   function page() {
     if (S.err) return '<p class="msg">' + esc(S.err) + ' <button type="button" class="mggs" data-sr="reload">إعادة المحاولة</button></p>';
     if (!S.data) { load(false); return '<p class="msg">بيحمّل بيانات المطابقة…</p>'; }
-    var R = filtered(), fn = { sum: tSum, all: tAll, size: tSize, fees: tFees, due: tDue, bat: tBat, diff: tDiff, fac: tFac }[S.tab] || tSum;
-    return head('مطابقة الشحن والتحصيل', 'المسلّم ≠ المحصّل ≠ المحوّل ≠ المستلم • الناقص بيتكتب «غير متاح» مش صفر') + freshness() + carrierBar() + seg('tab', TABS, S.tab) + filters() + fn(R) + drawer();
+    var R = filtered(), fn = { sum: tSum, all: tAll, size: tSize, fees: tFees, due: tDue, bat: tBat, diff: tDiff }[S.tab] || tSum;
+    return head('مطابقة شحنات وحسابات بوسطة', 'المسلّم ≠ المحصّل ≠ المحوّل ≠ المستلم • الناقص بيتكتب «غير متاح» مش صفر') + freshness() + seg('tab', TABS, S.tab) + filters() + fn(R) + drawer();
   }
   function load(fresh) {
     if (S.loading) return; S.loading = true; S.err = '';
@@ -367,20 +370,14 @@
     var txt = '﻿' + F.join(',') + '\n' + R.map(function (r) { return F.map(function (k) { return esc2(k === 'stage' ? S.data.stages[r.stage] : r[k]); }).join(','); }).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'مطابقة-الشحن-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
-  function ledCsv() {
-    var F = FAC(), L = F.ledger[S.led] || [], c = F.couriers.filter(function (x) { return x.id === S.led; })[0] || {};
-    var txt = '\ufeff' + F.ledCols.join(',') + '\n' + L.map(function (x) { return x.join(','); }).join('\n');
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'كشف-' + (c.name || 'مندوب') + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  }
   // نقطة الدخول الوحيدة من index.html
   window.srHost_ = function (oldPage) {
-    return '<div class="noprint" style="margin-bottom:12px">' + seg('view', [['old', 'شركات الشحن'], ['rec', 'مطابقة الشحن والتحصيل']], S.view) + '</div>' + (S.view === 'rec' ? page() : oldPage());
+    return '<div class="noprint" style="margin-bottom:12px">' + seg('view', [['old', 'شركات الشحن'], ['rec', 'مطابقة شحنات وحسابات بوسطة']], S.view) + '</div>' + (S.view === 'rec' ? page() : oldPage());
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-sr]'); if (!b) return;
     var k = b.getAttribute('data-sr'), v = b.getAttribute('data-v');
-    if (k === 'view') S.view = v; else if (k === 'tab') S.tab = v; else if (k === 'open') S.open = v; else if (k === 'close') S.open = null;
-    else if (k === 'car') { S.car = v; S.led = null; } else if (k === 'led') S.led = v; else if (k === 'ledclose') S.led = null; else if (k === 'ledcsv') return ledCsv();
+    if (k === 'view') S.view = v; else if (k === 'tab') S.tab = v; else if (k === 'gran') S.gran = v; else if (k === 'pb') S.pb = v; else if (k === 'open') S.open = v; else if (k === 'close') S.open = null;
     else if (k === 'stage') { S.f.stage = v; S.tab = 'all'; } else if (k === 'tid') { S.q = v; S.tab = 'all'; }
     else if (k === 'clear') { S.q = ''; S.f = { dt: 'day', from: '', to: '', move: '', stage: '', prod: '', gov: '', bsz: '' }; }
     else if (k === 'reload') { S.data = null; load(true); } else if (k === 'csv') return csv(); else if (k === 'print') return window.print(); else return;
@@ -388,5 +385,5 @@
   });
   document.addEventListener('change', function (e) { var t = e.target; if (!t || !t.getAttribute) return; var k = t.getAttribute('data-srf'); if (!k) return; S.f[k] = t.value; draw(); });
   var qt = null; document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-srq')) return; clearTimeout(qt); qt = setTimeout(function () { S.q = t.value; draw(); var x = document.querySelector('[data-srq]'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 350); });
-  if (typeof module !== 'undefined') module.exports = { srAgg_: srAgg_, batches: batches, S: S, facRows: facRows, torathFees: torathFees, whereMoney: whereMoney };
+  if (typeof module !== 'undefined') module.exports = { srAgg_: srAgg_, batches: batches, S: S, torathFees: torathFees, whereMoney: whereMoney, bostaSummary: bostaSummary, periodAgg: periodAgg, statement: statement, blog: blog, MET: MET, metTot: metTot, BASES: BASES, filtered: filtered };
 })();
