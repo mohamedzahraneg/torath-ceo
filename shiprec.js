@@ -122,7 +122,8 @@
         ['صافي الشحنات اللي بوسطة سجّلتها في الدفعة', netB, n(inB.length) + ' شحنة لحد آخر قراءة'],
         ['حقل cashout.amount من بوسطة (مش مبلغ التحويل)', bam === undefined ? null : bam, bam === undefined || bam === null ? 'بوسطة لسه ماسجلتهوش على الشحنات' : 'معناه مش موثق ومش بيساوي صافي الشحنات — مش داخل في أي حساب'],
         ['مبلغ التوريد المؤكد من ' + c.by, c.amt, 'مرجع للتحقيق بس (تأكيد ' + c.at + ') — مش مستخرج من بوسطة ومش طريقة تشغيل'],
-        ['الفرق غير المحسوم: المؤكد − صافي المرشّحة', netC === null ? null : Math.round((c.amt - netC) * 100) / 100, 'بيتحسم تلقائي لما بوسطة تسجّل مبلغ الدفعة — مش عجز ولا زيادة']];
+        ['الفرق الحالي: المؤكد − صافي الشحنات اللي بوسطة سجّلتها في الدفعة', netB === null ? null : Math.round((c.amt - netB) * 100) / 100, 'الفرق الأساسي — مش عجز ولا زيادة، ومش مطابقة نهائية حتى لو قرّب'],
+        ['للمقارنة: المؤكد − صافي المرشّحة', netC === null ? null : Math.round((c.amt - netC) * 100) / 100, 'المرشّحة مش كلها تابعة للدفعة بالضرورة']];
       return sec('تفصيل التوريد ' + esc(c.ref) + ' — ' + esc(c.day), table([['البند'], ['المبلغ', 1], ['المصدر / الملاحظة']], L.map(function (x) { return '<tr><td class="b">' + x[0] + '</td><td class="e b">' + N0(x[1] === null ? null : Math.round(x[1] * 100) / 100) + '</td><td class="sub">' + x[2] + '</td></tr>'; }).join('')), 'كل بند منفصل — مفيش رقم بيتحسب مرتين');
     }).join('');
   }
@@ -179,7 +180,7 @@
     var cov = BASES.map(function (x) { var c = cnt(R, function (r) { return !!bdate(r, x[0]); }); return '<tr><td class="b">' + x[1] + '</td><td class="e">' + n(c) + '</td><td class="e">' + n(R.length - c) + '</td><td class="e">' + (R.length ? pc(c / R.length) : '—') + '</td></tr>'; }).join('');
     var body = L.slice(0, g === 'd' ? 60 : 200).map(function (x) { return '<tr><td class="b num">' + esc(x.k) + '</td><td class="e">' + n(x.n) + '</td>' + MET.map(function (m) { return '<td class="e">' + M0(x[m[0]]) + '</td>'; }).join('') + '</tr>'; }).join('');
     return '<div class="noprint" style="margin:6px 0;display:flex;gap:10px;flex-wrap:wrap">' + seg('gran', [['d', 'يومي'], ['w', 'أسبوعي'], ['m', 'شهري'], ['a', 'تاريخي']], g) + seg('pb', BASES, b) + '</div>'
-      + sec('الإجماليات حسب الفترة — أساس التاريخ: ' + (BASES.filter(function (x) { return x[0] === b; })[0] || [0, ''])[1], table([['الفترة'], ['شحنات', 1]].concat(MET.map(function (m) { return [m[1], 1]; })), body, '<tfoot><tr class="tot"><td>الإجمالي</td><td class="e">' + n(R.length) + '</td>' + MET.map(function (m) { return '<td class="e">' + N0(tot[m[0]]) + '</td>'; }).join('') + '</tr></tfoot>'),
+      + sec('الإجماليات حسب الفترة — أساس التاريخ: ' + (BASES.filter(function (x) { return x[0] === b; })[0] || [0, ''])[1], table([['الفترة'], ['شحنات', 1]].concat(MET.map(function (m) { return [m[1], 1]; })), body, '<tfoot><tr class="tot"><td>الإجمالي</td><td class="e">' + n(R.length) + '</td>' + MET.map(function (m) { return '<td class="e">' + M0(tot[m[0]]) + '</td>'; }).join('') + '</tr></tfoot>'),
         '«—» = مفيش حركة • كل الأعمدة بنفس أساس التاريخ المختار — الشحنة في فترة واحدة بس • ' + (nd ? n(nd) + ' شحنة من غير التاريخ ده تحت «بدون تاريخ» • ' : '') + 'أساس «التحصيل» = تاريخ التسليم كبديل — مش توقيت التحصيل الفعلي (بوسطة مش بتدّي وقت تحصيل منفصل) • «صافي شحنات اتحولت» مش مبلغ مستلم • رسوم تراث المثبتة بس وبرا مصروفات بوسطة • الناقص فاضي مش صفر')
       + sec('تغطية التواريخ لكل أساس', table([['أساس التاريخ'], ['شحنات ليها التاريخ', 1], ['من غيره («بدون تاريخ»)', 1], ['التغطية', 1]], cov), 'الشحنات اللي مالهاش التاريخ مش بتختفي — بتظهر تحت «بدون تاريخ» ومحسوبة في الإجمالي');
   }
@@ -212,7 +213,7 @@
       + grid('بوسطة — الفلوس', [kpi('قيمة الطلبات', money(A.m1), 'طلبات التسليم — من غير تكرار'), kpi('التحصيل المطلوب', money(A.m2)), kpi('التحصيل الفعلي', money(A.m3), 'الشحنات المسلّمة'), kpi('رسوم بوسطة', money(A.fees)),
         kpi('رسوم تراث الإضافية (مثبتة)', money(sum(['t5', 't10', 't15', 't20'], function (k) { return metTot(R, k); })), 'مش من رسوم بوسطة'), kpi('فروق التقريب (مثبتة)', money(metTot(R, 'rnd'))), kpi('صافي مستحقات تراث عند بوسطة', money(metTot(R, 'due')), 'لسه ماتحوّلتش'),
         kpi('في المحفظة', money(st(6, 6)), 'حسب البيانات المتاحة — مش كشف محفظة'), kpi('دفعات معلّقة', money(st(7, 7)), 'في دفعة من غير تاريخ تحويل'), kpi('صافي شحنات اتحولت', money(A.m7), 'ليها تاريخ تحويل من بوسطة — مش مبلغ مستلم'),
-        kpi('فروق غير محسومة', money(metTot(R, 'un')), 'فروق تحصيل غير مبررة — فروق الدفعات غير قابلة للحساب لسه'), kpi('آخر توريد (صافي شحنات الدفعة)', lb ? money(lb.net) : '<span class="sub">غير متاح</span>', lb ? esc(lb.id) + ' — مبلغ التحويل الفعلي لم يثبت بعد من بوسطة' : ''),
+        kpi('فروق غير محسومة', money(metTot(R, 'un')), 'فروق التحصيل المطلوب عن المتوقع في كل الشحنات (منها اللي لسه ماتسلّمتش) — فروق الدفعات غير قابلة للحساب لسه'), kpi('آخر توريد (صافي شحنات الدفعة)', lb ? money(lb.net) : '<span class="sub">غير متاح</span>', lb ? esc(lb.id) + ' — مبلغ التحويل الفعلي لم يثبت بعد من بوسطة' : ''),
         kpi('تاريخ آخر توريد', lb ? esc(lb.date) : '<span class="sub">غير متاح</span>'), kpi('آخر تحديث للبيانات', d.lastOk ? '<span class="num">' + esc(cairo(d.lastOk)) + '</span>' : '<span class="sub">غير متاح</span>')]);
   }
   function tSum(R) {
@@ -290,7 +291,7 @@
   function feeReport(R) {
     var A = feeAgg(R), del = R.filter(function (r) { return r.code === 45 && r.efee > 0; });
     var h = grid('الرسوم الإضافية من العميل (مش رسوم بوسطة)', [kpi('طلبات اتحصّل عليها الرسوم', n(A.nFee), 'من ' + n(A.n) + ' شحنة مسلّمة ليها بيانات'), kpi('إجمالي الرسوم الإضافية', money(A.fee), 'حسب القاعدة المثبتة لكل فترة'), kpi('إجمالي فروق التقريب', money(A.rnd), 'لأقرب ' + S.data.rule.step + ' لفوق'),
-      kpi('إجمالي المبرَّر', money((A.fee || 0) + (A.rnd || 0))), kpi('إجمالي غير المبرَّر', money(A.un), n(A.nUp) + ' أكبر • ' + n(A.nDn) + ' أقل من المتوقع'), kpi('كاش اتحصّل من غير الرسوم', n(A.nNo), 'مطابق لقيمة الطلب بالظبط'), kpi('قاعدة تاريخية غير مؤكدة', n(A.nUnc), 'مش مطابق ومش مخالفة')]);
+      kpi('إجمالي المبرَّر', money((A.fee || 0) + (A.rnd || 0))), kpi('غير المبرَّر — الشحنات المسلّمة بس', money(A.un), n(A.nUp) + ' أكبر • ' + n(A.nDn) + ' أقل من المتوقع • «فروق غير محسومة» في الملخص = كل الشحنات (منها اللي لسه ماتسلّمتش)'), kpi('كاش اتحصّل من غير الرسوم', n(A.nNo), 'مطابق لقيمة الطلب بالظبط'), kpi('قاعدة تاريخية غير مؤكدة', n(A.nUnc), 'مش مطابق ومش مخالفة')]);
     var dim = function (t, key) { var g = byKey(R.filter(function (r) { return r.code === 45 && r.mst >= 1 && r.mst <= 5; }), key); return sec(t, table([[t.split(' ').pop()], ['شحنات', 1], ['الرسوم', 1], ['التقريب', 1], ['غير مبرر', 1]], Object.keys(g).sort().map(function (k) { var x = feeAgg(g[k]); return '<tr><td class="b">' + esc(k) + '</td><td class="e">' + n(x.n) + '</td><td class="e">' + N0(x.fee) + '</td><td class="e">' + N0(x.rnd) + '</td><td class="e">' + N0(x.un) + '</td></tr>'; }).join(''))); };
     h += dim('الفروق حسب المنتج', function (r) { return r.prod || 'غير مربوط'; }) + dim('الفروق حسب المحافظة', function (r) { return r.gov || '—'; }) + dim('الفروق حسب الشهر', function (r) { return String(r.day || '').slice(0, 7) || '—'; });
     var fate = byKey(del, function (r) { return S.data.stages[r.stage]; });
