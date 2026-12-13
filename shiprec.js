@@ -124,7 +124,27 @@
     F.couriers.forEach(function (c) { body += '<tr><td class="b">المندوب: ' + esc(c.name) + '</td><td class="sub">توريد نقدي</td><td>' + dshort(c.lastSup) + '</td><td class="e">—</td><td class="e">—</td><td class="e">' + N0(c.lastSupAmt) + '</td><td class="e"><span class="sub">«توريدات المناديب»</span></td><td class="e"><span class="sub">مفيش مستند مربوط</span></td></tr>'; });
     var stale = all.filter(function (r) { return (r.tidOld && r.tidOld !== r.tid) || (r.trdOld && !r.trd); });
     var warn = stale.length ? '<p class="msg" style="border-color:var(--amb,#c80)">⚠ بيانات بوسطة في الصفحة أقدم من «ماليات الشحنات»: ' + n(stale.length) + ' شحنة ليها تحويل في الماليات ومش متسجّل عندنا من بوسطة لسه (صافيهم ' + n(sum(stale, function (r) { return r.net; })) + ' ج). المزامنة المستقلة بتعيد قراءتهم أول ما تتشغل.</p>' : '';
-    return warn + sec('آخر توريد لكل جهة شحن', table([['الجهة'], ['المرجع'], ['التاريخ'], ['شحنات', 1], ['صافي الشحنات', 1], ['المعلن من الجهة', 1], ['المسجل في الحسابات', 1], ['المستلم فعلاً', 1]], body), 'كل مرحلة منفصلة — الفرق بينهم بيتحسب لما المرحلة تتوفر');
+    return warn + confBreak() + sec('آخر توريد لكل جهة شحن', table([['الجهة'], ['المرجع'], ['التاريخ'], ['شحنات', 1], ['صافي الشحنات', 1], ['المعلن من الجهة', 1], ['المسجل في الحسابات', 1], ['المستلم فعلاً', 1]], body), 'كل مرحلة منفصلة — الفرق بينهم بيتحسب لما المرحلة تتوفر');
+  }
+  // 13/12 (المالك): تفصيل التوريد — المتوقع / المعلن من بوسطة / المؤكد من المالك / المثبت بمستند — كل رقم لوحده
+  function confBreak() {
+    var C = S.data.ownerConf || [], all = rows(), fee = S.data.accFee || 0;
+    return C.map(function (c) {
+      var inB = all.filter(function (r) { return r.tid === c.ref || r.tidOld === c.ref; });
+      var cand = all.filter(function (r) { return r.tid === c.ref || r.tidOld === c.ref || (String(r.trdOld || '') === c.day) || (!r.trd && !r.tid && String(r.nxt || '').slice(0, 10) === c.day); });
+      var netC = sum(cand, function (r) { return r.net; }), netB = sum(inB, function (r) { return r.net; }), bam = (inB.filter(function (r) { return r.bam !== null; })[0] || {}).bam;
+      var est = netC === null ? null : Math.round(netC - fee);
+      var L = [['صافي الشحنات المرشّحة للتوريد (دخلت المحفظة وميعادها أو تحويلها ' + c.day + ')', netC, n(cand.length) + ' شحنة — من الماليات والمسار المستقل'],
+        ['رسوم التحويل المفترضة في الحسابات', -fee, 'افتراض في «صفحة الشحن» — مش متأكد إنها اتخصمت'],
+        ['التوريد المتوقع (رقم الحسابات)', est, 'صافي المرشّحة − ' + fee + '، متقرّب لأقرب جنيه في العرض'],
+        ['صافي الشحنات اللي بوسطة سجّلتها في الدفعة', netB, n(inB.length) + ' شحنة لحد آخر قراءة'],
+        ['مبلغ التحويل المعلن من بوسطة', bam === undefined ? null : bam, bam === undefined || bam === null ? 'بوسطة لسه ماسجلتهوش على الشحنات' : ''],
+        ['مبلغ التوريد المؤكد من ' + c.by, c.amt, 'تأكيد ' + c.at + ' — مش مستند بنكي'],
+        ['المبلغ المثبت بمستند مالي', null, 'مفيش مستند مربوط'],
+        ['الفرق: المؤكد − المتوقع', est === null ? null : Math.round((c.amt - est) * 100) / 100, ''],
+        ['الفرق غير المحسوم: المؤكد − صافي المرشّحة', netC === null ? null : Math.round((c.amt - netC) * 100) / 100, 'محتاج كشف المحفظة — مش عجز ولا زيادة']];
+      return sec('تفصيل التوريد ' + esc(c.ref) + ' — ' + esc(c.day), table([['البند'], ['المبلغ', 1], ['المصدر / الملاحظة']], L.map(function (x) { return '<tr><td class="b">' + x[0] + '</td><td class="e b">' + N0(x[1] === null ? null : Math.round(x[1] * 100) / 100) + '</td><td class="sub">' + x[2] + '</td></tr>'; }).join('')), 'كل بند منفصل — مفيش رقم بيتحسب مرتين');
+    }).join('');
   }
   // مكان فلوس تراث — كل مبلغ في مرحلة واحدة بس (مفيش تكرار)
   function whereMoney(R) {
@@ -153,16 +173,18 @@
   }
   // جدول الرسوم الإضافية لصالح تراث بالفئات — بوسطة + المصنع
   function torathFees(R) {
-    var cats = [['5', '5 جنيهات'], ['10', '10 جنيهات'], ['15', '15 جنيهاً'], ['20', '20 جنيهاً'], ['0', 'دون رسوم'], ['r', 'فروق التقريب'], ['u', 'غير محدد تاريخياً']], T = {};
-    cats.forEach(function (c) { T[c[0]] = { n: 0, e: 0, c: 0 }; });
+    var cats = [['5', '5 جنيهات'], ['10', '10 جنيهات'], ['15', '15 جنيهاً'], ['20', '20 جنيهاً'], ['0', 'دون رسوم'], ['r', 'فروق التقريب'], ['u', 'رسوم تاريخية غير محددة']], T = {};
+    cats.forEach(function (c) { T[c[0]] = { n: 0, e: 0, c: 0, pn: 0 }; });
     var add = function (k, e, got) { var x = T[k]; x.n++; x.e += e; if (got) x.c += e; };
+    // المحتملة: الشحنات «غير المؤكدة» اللي فرقها يساوي فئة — بتتعد في عمود لوحده ومش داخلة في أي إجمالي
+    R.forEach(function (r) { if (r.mst !== 4 || !r.cand) return; String(r.cand).split(' أو ').forEach(function (x) { var f = parseInt(x, 10); if (T[String(f)]) T[String(f)].pn++; }); });
     R.forEach(function (r) { if (r.mst < 1 || r.mst > 4 || !(r.ecod > 0) && r.mst !== 4) return; var got = r.code === 45;
       if (r.mst === 1) add('0', 0, got); else if (r.mst === 2 || r.mst === 3) { add(String(r.efee), r.efee, got); if (r.ernd) add('r', r.ernd, got); } else if (r.mst === 4) add('u', r.cdiff || 0, got); });
     facRows().forEach(function (o) { if (o.fee) { add('20', o.fee, true); if (o.rnd) add('r', o.rnd, true); } });
     var tot = { n: 0, e: 0, c: 0 }; ['5', '10', '15', '20', 'r'].forEach(function (k) { tot.e += T[k].e; tot.c += T[k].c; });
-    var body = cats.map(function (c) { var x = T[c[0]]; return '<tr><td class="b">' + c[1] + '</td><td class="e">' + n(x.n) + '</td><td class="e">' + n(x.e) + '</td><td class="e">' + n(x.c) + '</td><td class="e">' + n(x.e - x.c) + '</td></tr>'; }).join('');
-    return sec('الرسوم الإضافية المحصّلة لصالح تراث', table([['فئة الرسوم'], ['عدد', 1], ['المتوقع تحصيله', 1], ['المحصّل فعلاً', 1], ['غير المحصّل', 1]], body,
-      '<tfoot><tr class="tot"><td>الإجمالي (الرسوم + التقريب)</td><td></td><td class="e">' + n(tot.e) + '</td><td class="e">' + n(tot.c) + '</td><td class="e">' + n(tot.e - tot.c) + '</td></tr></tfoot>'),
+    var body = cats.map(function (c) { var x = T[c[0]], u = c[0] === 'u'; return '<tr><td class="b">' + c[1] + '</td><td class="e">' + n(x.n) + '</td><td class="e">' + (u ? '<span class="sub">غير محدد</span>' : n(x.e)) + '</td><td class="e">' + (u ? '<span class="sub">غير محدد</span>' : n(x.c)) + '</td><td class="e">' + (u ? '—' : n(x.e - x.c)) + '</td><td class="e">' + (x.pn ? n(x.pn) : '—') + '</td></tr>'; }).join('');
+    return sec('الرسوم الإضافية المحصّلة لصالح تراث', table([['فئة الرسوم'], ['عدد (مثبت)', 1], ['المتوقع تحصيله', 1], ['المحصّل فعلاً', 1], ['غير المحصّل', 1], ['احتمالات (مش إيراد)', 1]], body,
+      '<tfoot><tr class="tot"><td>إجمالي المثبت (الرسوم + التقريب)</td><td></td><td class="e">' + n(tot.e) + '</td><td class="e">' + n(tot.c) + '</td><td class="e">' + n(tot.e - tot.c) + '</td><td></td></tr></tfoot>'),
       'رسوم تراث مش من مصروفات بوسطة — جوه التحصيل ومش بتتخصم كمصروف • «غير محدد تاريخياً» برا الإجمالي (الفرق اللي يساوي فئة من غير قاعدة مثبتة) • المصنع: المحصّل محسوب بقاعدة الكشف مش متسجّل لكل طلب');
   }
   function tFac() {
