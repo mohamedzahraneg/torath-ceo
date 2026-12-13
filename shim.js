@@ -6,7 +6,7 @@
   'use strict';
   var CFG = window.__TORATH_CFG || {}; // { api, clientId } — من config.js
   var API_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
-  var READ = ['portalCeo', 'portalMos', 'portalPing'], ADMIN = ['aclGet', 'aclSave', 'aclRemove'], WRITE = ['aclSave', 'aclRemove'], OWNER = ['mgmtTargetSave']; // OWNER: حفظ للمالك بس (توكن حديث، من غير nonce الصلاحيات)
+  var READ = ['portalCeo', 'portalMos', 'portalPing', 'portalShipRec'], ADMIN = ['aclGet', 'aclSave', 'aclRemove'], WRITE = ['aclSave', 'aclRemove'], OWNER = ['mgmtTargetSave']; // OWNER: حفظ للمالك بس (توكن حديث، من غير nonce الصلاحيات)
   var FRESH_S = 240; // الخادم بيطلب توكن عمره ≤ 300 ثانية للكتابة — بنجدد قبلها بهامش
   var BASE = location.origin + location.pathname.replace(/[^/]*$/, ''); // روابط الصفحات بتفضل على نفس الدومين ونفس المسار
   var PAGE = (location.pathname.match(/([^/]*)$/) || [])[1] || 'index.html';
