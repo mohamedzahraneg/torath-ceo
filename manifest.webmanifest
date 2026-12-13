@@ -1,11 +1,11 @@
 {
-  "id": "/",
+  "id": "/torath-co",
   "name": "Torath CO",
   "short_name": "Torath CO",
   "description": "حسابات وإدارة مصنع تراث",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/",
+  "start_url": "/?app=co",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

@@ -11,7 +11,26 @@
   window.__TORATH_APP = APP;
   // مرحلة 1: الموقع بقى قابل للتثبيت، والإجبار مقفول لحد ما الدخول من جوه التطبيق يتجرّب على أندرويد وآيفون وكمبيوتر. مرحلة 2: ENFORCE = true
   var ENFORCE = false;
-  if (APP) return;
+  // 13/12 (المالك 08:35): التطبيق القديم «حسابات تراث» إجباري يتحذف ويتثبّت Torath CO الجديد.
+  // الجديد بيفتح على /?app=co (start_url في manifest، ومعرّف تطبيق جديد). القديم بيفتح على / من غير العلامة ← شاشة «احذف القديم» ومفيش دخول ولا بيانات.
+  var NEWAPP = /[?&]app=co(&|$)/.test(location.search);
+  if (APP) {
+    try { if (NEWAPP) sessionStorage.setItem('__torath_app', 'co'); else NEWAPP = sessionStorage.getItem('__torath_app') === 'co'; } catch (x) {}
+    if (NEWAPP) return;
+    window.__TORATH_GATE = true; return oldApp();
+  }
+  // في المتصفح: العلامة بتتحط في الرابط من غير إعادة تحميل، علشان «إضافة للشاشة الرئيسية» على الآيفون يحفظ الرابط الجديد
+  if (!NEWAPP) { try { var u = new URL(location.href); u.searchParams.set('app', 'co'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (x) {} }
+  function oldApp() {
+    var css = 'body>*:not(#__old){display:none!important}#__old{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#f4f2ec;color:#24235c;font:15px/1.8 system-ui,-apple-system,sans-serif;text-align:center}'
+      + '#__old .c{max-width:420px}#__old img{width:96px;height:auto}#__old h1{font-size:20px;margin:12px 0}#__old ol{text-align:start;margin:12px auto;padding:0;list-style-position:inside}#__old li,#__old p,#__old h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#__old button{min-height:48px;padding:10px 24px;border:1px solid #ccd;border-radius:12px;background:#fff;color:#24235c;font:600 15px system-ui,sans-serif}';
+    var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
+    function draw() { if (!document.body) return; if (document.getElementById('__old')) return; var d = document.createElement('div'); d.id = '__old'; d.setAttribute('dir', 'rtl'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+      d.innerHTML = '<div class="c"><img src="/icons/torath-logo.png" alt=""><h1>النسخة دي من التطبيق اتوقفت</h1><p>لازم تثبّت التطبيق الجديد <b>Torath CO</b>:</p><ol><li>احذف «حسابات تراث» من الشاشة.</li><li>افتح <b>ceo.torath.co</b> في ' + (/iPad|iPhone|iPod/.test(navigator.userAgent || '') ? 'سفاري' : 'كروم') + '.</li><li>ثبّت <b>Torath CO</b> وافتحه من أيقونته الجديدة.</li></ol><button type="button" id="__ocp">انسخ الرابط</button></div>';
+      d.addEventListener('click', function (ev) { if (ev.target.id !== '__ocp') return; var x = location.origin + '/'; (navigator.clipboard ? navigator.clipboard.writeText(x) : Promise.reject()).then(function () { ev.target.textContent = 'اتنسخ ✓'; }, function () { ev.target.textContent = x; }); });
+      document.body.appendChild(d); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
+  }
   if (!ENFORCE) return offer();
   window.__TORATH_GATE = true;
 
