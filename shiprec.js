@@ -80,7 +80,7 @@
   function freshness() {
     var s = S.data.sources, d = s.det || {}, lr = d.lastRun || {};
     var it = function (t, at, note) { return '<div><div class="t">' + t + '</div><div class="v" style="font-size:14px">' + (at ? '<span class="num">' + esc(cairo(at)) + '</span>' : '<span class="sub">غير متاح</span>') + '</div><div class="s">' + (note || '') + '</div></div>'; };
-    return '<section class="pn noprint"><div class="lgd" style="grid-template-columns:repeat(4,1fr)">'
+    return '<section class="pn noprint"><div class="lgd" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'
       + it('تفاصيل بوسطة (المسار المستقل)', d.lastOk, n(d.ok) + ' شحنة مقروءة' + (d.notFound ? ' • ' + n(d.notFound) + ' مش موجودة' : '') + (d.errors ? ' • ' + n(d.errors) + ' خطأ' : '') + (lr.ended ? ' • آخر تشغيل ' + esc(cairo(lr.ended).slice(5)) + (lr.stopped_reason ? ' (' + esc(lr.stopped_reason) + ')' : '') : ''))
       + it('ماليات الشحنات (التكامل الحالي)', s.fin && s.fin.lastUpdate, 'بيتحدث مرتين يومياً 04:20 و16:20')
       + it('الشحنات (الحالات)', s.ship && s.ship.lastUpdate, 'بيتحدث كل دقيقتين')
