@@ -100,7 +100,7 @@
         if (ev.target.id === '__ibtn' && deferred) { var d = deferred; d.prompt(); d.userChoice.then(function (c) { if (c && c.outcome === 'accepted') installed = true; deferred = null; draw(); }, function () {}); }
         if (ev.target.id === '__icp') { var u = location.origin + '/'; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { ev.target.textContent = 'اتنسخ ✓'; }, function () { ev.target.textContent = u; }); }
       }); }
-    b.innerHTML = '<div class="c"><img src="/icons/icon-192.png" alt=""><h1 id="__ih">ثبّت «Torath CO» كتطبيق</h1>' + body() + '<p class="n">لأمان البيانات: من التطبيق المتثبّت بس.</p></div>';
+    b.innerHTML = '<div class="c"><img src="/icons/co-icon-192.png" alt=""><h1 id="__ih">ثبّت «Torath CO» كتطبيق</h1>' + body() + '<p class="n">لأمان البيانات: من التطبيق المتثبّت بس.</p></div>';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
   setTimeout(draw, 1500); // لو حدث التثبيت اتأخر
