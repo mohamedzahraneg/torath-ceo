@@ -14,7 +14,7 @@
     '.cx-f{display:flex;flex-direction:column;gap:8px;margin:10px 0}.cx-f>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
     '.cx-ch{min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.cx-ch.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}.cx-ch[disabled]{opacity:.45;cursor:not-allowed}',
     '.cx-stale{border:1px solid var(--red);background:var(--red-soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px}',
-    '.cx-sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cx-sel{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.cx-sel select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}',
+    '.cx-sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cx-sel{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.cx-sel select,.cx-sel input{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}.cx-sel input{color-scheme:light dark}.cx-per{margin:-2px 0 12px;line-height:1.7}',
     '.cx-ks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:10px 0}.cx-ks4{grid-template-columns:repeat(4,minmax(0,1fr))}',
     '.cx-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:3px solid var(--line)}.cx-k .l{font-size:12.5px;color:var(--muted)}.cx-k .v{font-size:24px;font-weight:700;margin:2px 0}.cx-k .n{font-size:11.5px;color:var(--muted)}',
     '.cx-k.gold{border-top-color:var(--gold)}.cx-k.pr{border-top-color:var(--cx-open)}.cx-k.teal{border-top-color:var(--teal)}.cx-k.teal .v{color:var(--teal)}.cx-k.red{border-top-color:var(--red)}.cx-k.red .v{color:var(--red)}.cx-k.amb{border-top-color:var(--cx-ret)}.cx-k.amb .v{color:var(--cx-ret)}',
@@ -36,8 +36,8 @@
     '@media print{.cx-tw{overflow:visible}.cx-t{font-size:10px}.cx-t td,.cx-t th{padding:4px}.cx-bar{width:80px}}'
   ].join('\n'); (document.head || document.documentElement).appendChild(st);
   var S = { per: 'mtd', mk: 'all', run: 'all', prod: 'all', sort: 'sp', open: {}, openAs: {} };
-  var PER = [['today', 'النهارده'], ['yd', 'أمس'], ['wk', 'الأسبوع الحالي (من السبت)'], ['d7', 'آخر 7 أيام'], ['d30', 'آخر 30 يوم'], ['mtd', 'الشهر الحالي'], ['pm', 'الشهر السابق']];
-  var NA_PER = [['d3', 'آخر 3 أيام'], ['d14', 'آخر 14 يوم'], ['cu', 'فترة مخصصة']];
+  var PER = [['today', 'النهارده'], ['yd', 'أمس'], ['d3', 'آخر 3 أيام'], ['wk', 'الأسبوع الحالي (من السبت)'], ['d7', 'آخر 7 أيام'], ['d14', 'آخر 14 يوم'], ['d30', 'آخر 30 يوم'], ['mtd', 'الشهر الحالي'], ['pm', 'الشهر السابق'], ['cu', 'فترة مخصصة']];
+  var NEED_DAYS = { d3: 1, d14: 1, cu: 1 }; // 14/12 (PKG_PERIODS): محتاجة بيانات البنّاء الجديدة (meta.days) — لو مش موجودة بتتقفل ومعاها السبب
   var SORT = [['sp', 'الصرف'], ['reg', 'الطلبات'], ['cReg', 'تكلفة الطلب الحقيقي'], ['cDl', 'تكلفة المسلّم'], ['dl', 'المسلّم'], ['cxr', 'نسبة الإلغاء']];
   var MIN_CONF = 10; // أقل عينة للتصنيف (أفضل/أسوأ) — أقل من كده «عينة صغيرة» مش «سيئة»
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -45,10 +45,26 @@
   var f0 = function (v) { return v == null ? '<span class="cx-na">غير متاح</span>' : '<span class="num">' + Math.round(v).toLocaleString('en-US') + '</span>'; };
   var pc = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : null; };
   var div = function (a, b) { return a == null || !b ? null : a / b; };
-  var perL = function (k) { var p = PER.filter(function (x) { return x[0] === k; })[0]; return p ? p[1] : k; };
+  var perL = function (k) { if (k === 'cu') return 'فترة مخصصة ' + (S.cf || '') + ' → ' + (S.ct || ''); var p = PER.filter(function (x) { return x[0] === k; })[0]; return p ? p[1] : k; };
+  // ===== الفترة المخصصة (14/12 PKG_PERIODS): جمع الأيام الحقيقية من البنّاء — كل يوم محسوب مرة واحدة، الصرف من صفوف Meta اليومية، والطلبات بتاريخ إنشائها
+  var DCOL = ['d', 'sp', 'ss', 'reg', 'conf', 'dl', 'cx', 'ret', 'op', 'av', 'co', 'inf', 'mp'];
+  var DAYS = function () { var d = CMPV.data && CMPV.data.meta && CMPV.data.meta.days; return d && d.from && d.to && Array.isArray(d.cols) && d.cols.join() === DCOL.join() ? d : null; };
+  var cuBad = function () { var d = DAYS(); if (!d) return 'بيانات الأيام لسه مش متاحة في اللقطة الحالية (البنّاء الجديد لسه ماتنشرش)'; if (!S.cf || !S.ct) return 'اختار تاريخ البداية والنهاية';
+    if (S.cf > S.ct) return 'تاريخ البداية بعد تاريخ النهاية'; if (S.cf < d.from) return 'أقدم يوم متاح ' + d.from + ' — قبله مفيش بيانات متسجلة'; if (S.ct > d.to) return 'آخر يوم متاح ' + d.to + ' (تاريخ اللقطة)'; return ''; };
+  var CU = { k: '', m: typeof WeakMap === 'function' ? new WeakMap() : null };
+  function sumDays(x) { var rows = x && x.days; if (!Array.isArray(rows) || cuBad()) return null; var key = S.cf + '|' + S.ct;
+    if (CU.k !== key) { CU.k = key; CU.m = typeof WeakMap === 'function' ? new WeakMap() : null; } if (CU.m && CU.m.has(x)) return CU.m.get(x);
+    var o = { sp: 0, ss: 'no_rows', reg: 0, conf: 0, dl: 0, cx: 0, ret: 0, op: 0, av: 0, co: 0, inf: 0, mp: 0 }, avNa = false, any = false;
+    rows.forEach(function (r) { if (r[0] < S.cf || r[0] > S.ct) return; any = true; if (r[2] === 1 && r[1] != null) { o.sp += r[1]; o.ss = 'reported'; }
+      o.reg += r[3] || 0; o.conf += r[4] || 0; o.dl += r[5] || 0; o.cx += r[6] || 0; o.ret += r[7] || 0; o.op += r[8] || 0; if (r[9] == null) avNa = true; else { o.av += r[9]; o.co += r[10] || 0; o.inf += r[11] || 0; } o.mp += r[12] || 0; });
+    if (o.ss !== 'reported') o.sp = null; else o.sp = Math.round(o.sp); if (avNa) { o.av = null; o.co = null; o.inf = null; } var res = any ? o : null; if (CU.m) CU.m.set(x, res); return res; }
+  function perInfo() { // نطاق الفترة بالتاريخ + هل النهارده جواها + أقدم تاريخ مكتمل + تحذير الحالة
+    var M = CMPV.data && CMPV.data.meta || {}, d = DAYS(), w = S.per === 'cu' ? { from: S.cf, to: S.ct } : M.win && M.win[S.per], today = M.today, bad = S.per === 'cu' ? cuBad() : (NEED_DAYS[S.per] && !(M.win && M.win[S.per]) ? 'الفترة دي محتاجة البنّاء الجديد — لسه مش في اللقطة الحالية' : '');
+    var t = bad ? '<b class="cx-b">⚠ ' + esc(bad) + '</b>' : w && w.from ? 'من <b class="num">' + esc(w.from) + '</b> إلى <b class="num">' + esc(w.to) + '</b> (بتوقيت القاهرة)' + (w.to === today ? ' • <b>بتشمل النهارده</b> وهو لسه مكتملش' : ' • مابتشملش النهارده') : '';
+    return '<div class="cx-sub cx-per">' + t + ' • أقدم يوم متاح ' + esc(d ? d.from : (M.from || '—')) + ' • الطلبات بحالتها الحالية دلوقتي (مش حالتها التاريخية في آخر الفترة)</div>'; }
 
   function W(x, per) { // مؤشرات نافذة واحدة بنفس تعريفات المالك
-    var w = x && (x[per] || (x.w && x.w[per])) || null; if (!w) return null;
+    var w = per === 'cu' ? sumDays(x) : x && (x[per] || (x.w && x.w[per])) || null; if (!w) return null;
     var sp = w.ss === 'reported' || w.sp != null ? num(w.sp) : null, reg = w.reg || 0, conf = w.conf || 0, dl = w.dl || 0, cx = w.cx || 0, ret = w.ret || 0, op = w.op || 0;
     var proven = w.av != null ? (w.av || 0) + (w.co || 0) : null;
     return { sp: sp, ss: w.ss, reg: reg, conf: conf, dl: dl, cx: cx, ret: ret, op: op, av: w.av, co: w.co, inf: w.inf,
@@ -91,7 +107,7 @@
   var TQ = { mtd: 'mtd', d7: '7d' };
   function tq() { var t = RAW && RAW.trackq, k = TQ[S.per]; return t && t.windows && k ? t.windows[k] : null; }
   function recon(m) {
-    var w = tq(); if (!w) return '<h3 class="cx-h">مطابقة الطلبات <small>متاحة لـ«آخر 7 أيام» و«الشهر الحالي» بس — باقي الفترات في حزمة الفترات المنفصلة</small></h3>';
+    var w = tq(); if (!w) return '<h3 class="cx-h">مطابقة الطلبات <small>متاحة لـ«آخر 7 أيام» و«الشهر الحالي» بس — مصدر الإسناد (إسناد الطلبات) بيطلع النافذتين دول بس، ومش هنركّبها من أرقام متداخلة</small></h3>';
     var t = w.tiers || {}, ad = (t.verified || 0) + (t.probable || 0) + (t.campaign || 0) + (t.marketer || 0) + (t.unknownAd || 0), camp = (t.verified || 0) + (t.probable || 0) + (t.campaign || 0);
     var ex = w.excluded || {}, exN = Object.keys(ex).reduce(function (a, k) { return a + ex[k]; }, 0), n = function (v) { return '<b class="num">' + (v == null ? '—' : v) + '</b>'; };
     var mk = (w.byMarketer || []).filter(function (x) { return x.mk !== 'غير منسوب'; }).map(function (x) { return esc(x.mk) + ' ' + n(x.reg - (x.regDirect || 0) - (x.regInferred || 0)); }).join(' • ');
@@ -204,7 +220,8 @@
   function filters(m, data) {
     var chip = function (g, k, l, on, dis, title) { return '<button type="button" class="cx-ch' + (on ? ' on' : '') + '"' + (dis ? ' disabled title="' + esc(title) + '"' : ' data-cx="' + g + ':' + esc(k) + '"') + '>' + esc(l) + '</button>'; };
     var prods = {}; (data.C || []).forEach(function (c) { if (c.prod) prods[c.prod] = 1; });
-    return '<div class="cx-f noprint"><div>' + PER.map(function (p) { return chip('per', p[0], p[1], S.per === p[0]); }).join('') + NA_PER.map(function (p) { return chip('', p[0], p[1], false, true, 'محتاج حزمة البنّاء المنفصلة (مستنية موافقة) — البيانات الحالية مبنية على الفترات دي بس'); }).join('') + '</div>'
+    return '<div class="cx-f noprint"><div>' + PER.map(function (p) { var na = NEED_DAYS[p[0]] && !DAYS(); return na ? chip('', p[0], p[1], false, true, 'بيانات الأيام لسه مش في اللقطة الحالية (البنّاء الجديد لسه ماتنشرش)') : chip('per', p[0], p[1], S.per === p[0]); }).join('')
+      + (S.per === 'cu' && DAYS() ? '<label class="cx-sel">من <input type="date" data-cxs="cf" min="' + esc(DAYS().from) + '" max="' + esc(DAYS().to) + '" value="' + esc(S.cf || '') + '"></label><label class="cx-sel">إلى <input type="date" data-cxs="ct" min="' + esc(DAYS().from) + '" max="' + esc(DAYS().to) + '" value="' + esc(S.ct || '') + '"></label>' : '') + '</div>' + perInfo()
       + '<div>' + [['all', 'جميع المسوقين'], ['كريم', 'كريم'], ['عساف', 'عساف']].map(function (x) { return chip('mk', x[0], x[1], S.mk === x[0]); }).join('') + '<span class="cx-sep"></span>'
       + [['all', 'جميع الحملات'], ['ACTIVE', 'الشغالة'], ['PAUSED', 'الموقوفة']].map(function (x) { return chip('run', x[0], x[1], S.run === x[0]); }).join('') + '<span class="cx-sep"></span>'
       + '<label class="cx-sel">المنتج <select data-cxs="prod"><option value="all">كل المنتجات</option>' + Object.keys(prods).sort().map(function (p) { return '<option' + (S.prod === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></label>'
@@ -279,9 +296,10 @@
   // تحديث تلقائي: كل 15 دقيقة طول ما التبويب مفتوح والصفحة ظاهرة (البيانات نفسها بتتبني كل ساعة)
   setInterval(function () { if (CMPV.tab === 'cxr' && CMPV.data && document.visibilityState === 'visible' && document.getElementById('cxr')) reload(false); }, 15 * 60e3);
   document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-cx]'); if (!t || !document.getElementById('cxr')) return; var v = t.getAttribute('data-cx'), i = v.indexOf(':'), g = v.slice(0, i), k = v.slice(i + 1);
+    if (g === 'per' && k === 'cu' && !S.cf && DAYS()) { var dt = DAYS().to, z = new Date(dt + 'T00:00:00Z'); z.setUTCDate(z.getUTCDate() - 6); S.ct = dt; S.cf = z.toISOString().slice(0, 10) < DAYS().from ? DAYS().from : z.toISOString().slice(0, 10); }
     if (g === 'per' || g === 'mk' || g === 'run') S[g] = k; else if (g === 'c') S.open[k] = !S.open[k]; else if (g === 'a') S.openAs[k] = !S.openAs[k];
     else if (g === 'act') { if (k === 'refresh') return reload(true); if (k === 'xls') return xls(); if (k === 'pdf') { var b = document.getElementById('pdf'); return b ? b.click() : window.print(); } }
     draw(); });
   document.addEventListener('change', function (e) { var t = e.target; if (!t.getAttribute || !t.getAttribute('data-cxs') || !document.getElementById('cxr')) return; S[t.getAttribute('data-cxs')] = t.value; draw(); });
-  window.__CXR = { html: html, _reload: reload, _setRaw: function (r) { RAW = r; }, _model: model, _insights: insights, _W: W, _S: S, _xlsRows: function () { return model(CMPV.data).pool; } };
+  window.__CXR = { html: html, _reload: reload, _setRaw: function (r) { RAW = r; }, _model: model, _insights: insights, _W: W, _S: S, _perInfo: perInfo, _cuBad: cuBad, _xlsRows: function () { return model(CMPV.data).pool; } };
 })();
