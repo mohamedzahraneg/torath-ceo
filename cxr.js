@@ -14,7 +14,7 @@
     '.cx-f{display:flex;flex-direction:column;gap:8px;margin:10px 0}.cx-f>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
     '.cx-ch{min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.cx-ch.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}.cx-ch[disabled]{opacity:.45;cursor:not-allowed}',
     '.cx-stale{border:1px solid var(--red);background:var(--red-soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px}',
-    '.cx-sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cx-sel{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.cx-sel select,.cx-sel input{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}.cx-sel input{color-scheme:light dark}.cx-per{margin:-2px 0 12px;line-height:1.7}',
+    '.cx-sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cx-sel{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.cx-sel select,.cx-sel input{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}.cx-sel input{color-scheme:light dark}.cx-per{margin:-2px 0 12px;line-height:1.7}.cx-g3.cx-g4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1100px){.cx-g3.cx-g4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.cx-g3.cx-g4{grid-template-columns:1fr}}.cx-rec{border:1px solid var(--line);border-inline-start:4px solid var(--red);border-radius:10px;padding:10px 12px;margin:8px 0;display:grid;gap:4px;line-height:1.7}.cx-rec.g{border-inline-start-color:var(--teal)}.cx-rh{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}',
     '.cx-ks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:10px 0}.cx-ks4{grid-template-columns:repeat(4,minmax(0,1fr))}',
     '.cx-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:3px solid var(--line)}.cx-k .l{font-size:12.5px;color:var(--muted)}.cx-k .v{font-size:24px;font-weight:700;margin:2px 0}.cx-k .n{font-size:11.5px;color:var(--muted)}',
     '.cx-k.gold{border-top-color:var(--gold)}.cx-k.pr{border-top-color:var(--cx-open)}.cx-k.teal{border-top-color:var(--teal)}.cx-k.teal .v{color:var(--teal)}.cx-k.red{border-top-color:var(--red)}.cx-k.red .v{color:var(--red)}.cx-k.amb{border-top-color:var(--cx-ret)}.cx-k.amb .v{color:var(--cx-ret)}',
@@ -255,16 +255,43 @@
       + '<h3 class="cx-h">التوصية الحسابية التلقائية لكل حملة شغالة <small>إرشادات مراجعة مبدئية (مش شروط مانعة): عمر 7 أيام • ' + MIN_CONF + ' مؤكد • نضج 60% • إسناد مثبت 50% — اللي مش متحقق مكتوب جنب الحملة وبيقلل الثقة • مؤشرات حجم العينة (تمن 4 مؤكد قبل الإيقاف، و5 مؤكد قبل التوسع) تجريبية مش معتمدة — بتتكتب وبتقلل الثقة بس • الربحية مش شرط للتوسع • كله للمراجعة بس ومفيش أي تنفيذ</small></h3>'
       + (cand ? '<div class="cx-tw"><table class="cx-t cx-cand"><thead><tr><th>الحملة</th><th>التوصية الحسابية</th><th>السبب</th><th>الأرقام</th><th>الثقة</th><th>بيانات ناقصة ممكن تأثر</th></tr></thead><tbody>' + cand + '</tbody></table></div>' : '<p class="cx-sub">مفيش حملات شغالة بصرف في الفترة دي</p>');
   }
-  function agents(raw) { // تلات مصادر منفصلة: الحسابية (فوق) • توصيات الوكلاء • القرارات المعتمدة منك
-    var core = raw && raw.core || {}, aw = core.agentWatch, de = core.decisions || [], ids = {}, names = {};
-    (CMPV.data && CMPV.data.C || []).forEach(function (c) { ids[c.id] = 1; names[c.n] = 1; });
-    var rel = de.filter(function (d) { var t = JSON.stringify(d); return names[d.entity] || Object.keys(ids).some(function (i) { return t.indexOf(i) >= 0; }); });
-    var ok = rel.filter(function (d) { return /معتمد|منفذ|اتنفذ/.test(d.status || ''); }).slice(0, 8), oth = rel.filter(function (d) { return !/معتمد|منفذ|اتنفذ/.test(d.status || ''); }).slice(0, 6);
-    var cyc = aw && aw.cycles && aw.cycles[0], dl = function (d) { return '<li><span class="num">' + esc(d.id) + '</span> — ' + esc(String(d.proposed || d.action).slice(0, 140)) + ' <span class="cx-sub">• ' + esc(d.status) + ' • <span class="num">' + esc(d.at) + '</span></span></li>'; };
-    return '<h3 class="cx-h">الوكلاء والقرارات <small>منفصلين عن التوصية الحسابية التلقائية</small></h3><div class="cx-g3">'
-      + '<div class="cx-box"><h4>توصيات الوكلاء</h4><p class="cx-sub">نص التوصيات مش جوه بيانات اللوحة لحد دلوقتي — حزمة منفصلة مستنية موافقتك.</p>' + (cyc ? '<p class="cx-sub">آخر دورة: ' + esc(cyc.label) + ' — نجح ' + cyc.counts.ok + ' • مشاكل ' + cyc.counts.trouble + ' • آخر قراءة ' + esc(aw.at) + '</p>' : '') + '</div>'
-      + '<div class="cx-box g"><h4>قرارات معتمدة منك على الحملات</h4>' + (ok.length ? '<ul>' + ok.map(dl).join('') + '</ul>' : '<p class="cx-sub">مفيش قرار معتمد على الحملات المعروضة</p>') + '</div>'
-      + '<div class="cx-box a"><h4>مقترحات مسجلة مش معتمدة</h4>' + (oth.length ? '<ul>' + oth.map(dl).join('') + '</ul>' : '<p class="cx-sub">مفيش</p>') + '</div></div>';
+  function agents(raw) { // 14/12 PKG_AGENT_RECS: خمس طبقات منفصلة — تحليل تلقائي • توصيات الوكلاء • عدّت R&Q • معتمدة من المالك • اتنفذت فعلاً
+    var core = raw && raw.core || {}, AR = core.agentRecs, de = core.decisions || [], C = CMPV.data && CMPV.data.C || [], where = {};
+    C.forEach(function (c) { where[c.id] = { c: c, lv: 'الحملة', n: c.n }; (c.AS || []).forEach(function (a) { where[a.id] = { c: c, lv: 'المجموعة', n: a.n }; (a.ads || []).forEach(function (d) { where[d.id] = { c: c, lv: 'الإعلان', n: d.n, as: a.n }; }); }); });
+    var mkOk = function (mk) { return S.mk === 'all' || !mk || mk === S.mk; };
+    var dl = function (d) { return '<li><span class="num">' + esc(d.id) + '</span> — ' + esc(String(d.proposed || d.action).slice(0, 140)) + ' <span class="cx-sub">• ' + esc(d.status) + ' • <span class="num">' + esc(d.at) + '</span></span></li>'; };
+    var ids = {}; C.forEach(function (c) { ids[c.id] = 1; });
+    var rel = de.filter(function (d) { var t = JSON.stringify(d); return Object.keys(ids).some(function (i) { return t.indexOf(i) >= 0; }); });
+    var exe = rel.filter(function (d) { return /^منفذ|اتنفذ/.test(d.status || ''); }), apr = rel.filter(function (d) { return /معتمد/.test(d.status || '') && !/^منفذ|اتنفذ/.test(d.status || ''); });
+    var head = '<h3 class="cx-h">الوكلاء والقرارات <small>خمس طبقات منفصلة — عدّى R&Q ≠ موافقة • مفيش أي تنفيذ من الصفحة دي</small></h3>';
+    var L1 = '<div class="cx-box"><h4>1 • التحليل التلقائي</h4><p class="cx-sub">«الخلاصة التنفيذية» فوق — حسابية من نفس الأرقام، مش رأي وكيل، وبتتحسب تاني مع كل فلتر.</p></div>';
+    if (!AR) return head + '<div class="cx-g3">' + L1 + '<div class="cx-box a"><h4>2 • توصيات الوكلاء</h4><p class="cx-sub">بيانات التوصيات لسه مش في اللقطة الحالية (خطوة اللوحة الجديدة لسه ماتنشرتش).</p></div></div>';
+    if (AR.error) return head + '<div class="cx-g3">' + L1 + '<div class="cx-box b"><h4>2 • توصيات الوكلاء</h4><p class="cx-sub">تعذّر بناء التوصيات في آخر تحديث: ' + esc(AR.error) + '</p></div></div>';
+    var R = (AR.recs || []).filter(function (o) { return mkOk(o.mk); }), live = R.filter(function (o) { return o.status !== 'منتهية'; }), ended = R.filter(function (o) { return o.status === 'منتهية'; });
+    var rqOf = function (o) { var v = o.last && o.last.rq || {}, p = o.rqLast; return v.v === 'مستني' && p ? { v: v.v, txt: 'دورة ' + o.last.cycle + ' مستنية R&Q • آخر حكم ' + p.v + ' (' + p.cycle + ')', ok: /^PASS/.test(p.v) } : { v: v.v, txt: (v.v || '—') + (v.note ? ' — ' + v.note : ''), ok: /^PASS/.test(v.v || '') }; };
+    var card = function (o) { var w = where[o.eid] || {}, l = o.last || {}, q = rqOf(o);
+      return '<div class="cx-rec ' + (o.kind === 'فرصة' ? 'g' : 'b') + '"><div class="cx-rh"><b>' + esc(o.kind) + ' • ' + esc(o.action) + '</b><span class="cx-sub"> ' + esc(o.agent) + ' • <span class="num">' + esc(String(l.at || '').slice(0, 16).replace('T', ' ')) + '</span> • ' + esc(o.status) + '</span></div>'
+        + '<div class="cx-sub">' + esc(o.mk || '—') + ' • المنتج: ' + esc(w.c ? w.c.prod || 'غير محدد' : 'غير معروف') + ' • ' + esc(w.lv || o.level) + ': ' + esc(w.n || o.ename) + (w.lv && w.lv !== 'الحملة' ? ' (حملة ' + esc(w.c.n) + ')' : '') + ' • <span class="num">' + esc(o.eid) + '</span></div>'
+        + '<div>المقترح: ' + esc(l.proposed) + (l.current ? ' <span class="cx-sub">(الحالي: ' + esc(l.current) + ')</span>' : '') + '</div>'
+        + '<div class="cx-sub">الأسباب والأرقام: ' + esc(l.reason) + '</div>'
+        + '<div class="cx-sub">الفترة اللي اتبنت عليها: ' + esc(l.period || '—') + ' • الثقة: ' + esc(l.conf || '—') + ' • المخاطر: ' + esc(l.risks || '—') + '</div>'
+        + '<div class="cx-sub">R&Q: <b class="' + (q.ok ? 'cx-g' : /FAIL/.test(q.v) ? 'cx-b' : 'cx-m') + '">' + esc(q.txt) + '</b></div>'
+        + '<div class="cx-sub">' + (o.repeats > 1 ? 'متكررة ' + o.repeats + ' دورات من أول ظهور ' + esc(o.first) + ' • ' : 'أول ظهور ' + esc(o.first) + ' • ') + 'آخر مراجعة ' + esc(l.cycle)
+        + (o.decision ? ' • القرار المرتبط <span class="num">' + esc(o.decision.id) + '</span>: ' + esc(o.decision.status) : ' • مفيش قرار مربوط')
+        + (o.related ? ' • قرار تاني على نفس الكيان (مش موافقة على التوصية) <span class="num">' + esc(o.related.id) + '</span>: ' + esc(o.related.status) : '') + (o.stale ? ' • ' + esc(o.stale) : '') + '</div></div>'; };
+    var passed = live.filter(function (o) { return rqOf(o).ok; });
+    var L2 = '<div class="cx-box"><h4>2 • توصيات الوكلاء (' + live.length + ')</h4>' + (live.length ? live.map(card).join('') : '<p class="cx-sub">مفيش توصية مفتوحة' + (S.mk !== 'all' ? ' لـ' + esc(S.mk) : '') + ' في آخر ' + esc(AR.since ? 'دورات من ' + AR.since : 'دورات') + '</p>') + '</div>';
+    var L3 = '<div class="cx-box a"><h4>3 • عدّت مراجعة R&Q (' + passed.length + ')</h4><p class="cx-sub">مراجعة جودة الأدلة بس — مش موافقة، ومحتاجة قرارك.</p>' + (passed.length ? '<ul>' + passed.map(function (o) { return '<li>' + esc(o.agent) + ': ' + esc(o.action) + ' — ' + esc(o.ename) + ' <span class="cx-sub">• ' + esc(rqOf(o).txt.slice(0, 120)) + '</span></li>'; }).join('') + '</ul>' : '<p class="cx-sub">مفيش</p>') + '</div>';
+    var L4 = '<div class="cx-box g"><h4>4 • معتمدة من المالك (' + apr.length + ')</h4>' + (apr.length ? '<ul>' + apr.slice(0, 8).map(dl).join('') + '</ul>' : '<p class="cx-sub">مفيش قرار معتمد مستني تنفيذ على الحملات المعروضة</p>') + '</div>';
+    var L5 = '<div class="cx-box g"><h4>5 • اتنفذت فعلاً (' + exe.length + ')</h4>' + (exe.length ? '<ul>' + exe.slice(0, 8).map(dl).join('') + '</ul>' : '<p class="cx-sub">مفيش</p>') + '</div>';
+    var dis = (AR.disagree || []), asks = (AR.asks || []), vio = AR.violations || [];
+    var X = (dis.length ? '<div class="cx-box b"><h4>خلافات بين الوكلاء أو مع R&Q (' + dis.length + ')</h4><ul>' + dis.map(function (d) { return '<li>' + esc(d.ename) + ': ' + esc(d.a) + ' ⟷ ' + esc(d.b) + '</li>'; }).join('') + '</ul></div>' : '')
+      + (asks.length ? '<div class="cx-box"><h4>طلبات قرار من الوكلاء — آخر دورة (' + asks.length + ')</h4><ul>' + asks.map(function (a) { return '<li><b>' + esc(a.agent) + '</b> <span class="cx-sub num">' + esc(String(a.at || '').slice(0, 16).replace('T', ' ')) + '</span>' + (a.seen > 1 ? ' <span class="cx-sub">(متكرر ' + a.seen + ' دورات من ' + esc(a.first) + ')</span>' : '') + ' — ' + esc(a.text) + '</li>'; }).join('') + '</ul></div>' : '')
+      + (ended.length ? '<div class="cx-box"><h4>منتهية (' + ended.length + ')</h4><ul>' + ended.map(function (o) { return '<li>' + esc(o.agent) + ': ' + esc(o.action) + ' — ' + esc(o.ename) + ' <span class="cx-sub">• ' + esc(o.stale) + '</span></li>'; }).join('') + '</ul></div>' : '')
+      + (vio.length ? '<div class="cx-box a"><h4>اقتراحات مكتوبة مش متوافقة مع السياسة — اتفصلت عن التوصيات، ومش تنفيذ (' + vio.length + ')</h4><ul>' + vio.map(function (v) { return '<li>' + esc(v.agent) + ' • ' + esc(v.cycle) + ' — ' + esc(v.why) + '</li>'; }).join('') + '</ul></div>' : '');
+    var lc = AR.lastCycles || {};
+    return head + '<p class="cx-sub">آخر دورة سليمة لكل وكيل: ' + Object.keys(lc).map(function (k) { return esc(k) + ' ' + esc(lc[k]); }).join(' • ') + ' • اتبنت ' + esc(String(AR.built || '').slice(0, 16).replace('T', ' ')) + '</p>'
+      + '<div class="cx-g3 cx-g4">' + L1 + L3 + L4 + L5 + '</div>' + L2 + X;
   }
   var RAW = null;
   function html() {
