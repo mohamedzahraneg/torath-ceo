@@ -3,7 +3,7 @@
   "index.html": {
    "source": "Ceo.html",
    "source_sha256": "b94ce414b5eb5e3aa05a57996d5e244eb22e3f2e5a4bca5534012f2a42425c1e",
-   "out_sha256": "dde3d532c62f748c5a5fdcf8afc24ad249a93951c1162621d8b9533fd1218dac"
+   "out_sha256": "1d92452947319ed18d6d7f9413da91f3fcb39113dc367c2f66fed569dc141801"
   },
   "mos.html": {
    "source": "Mos.html",
@@ -21,5 +21,5 @@
  "sw_sha256": "82c24fd23db7a985bbf4773d3aa5ae5d2c393bc32bbec24179d5a4d47bd538c4",
  "api_configured": true,
  "shiprec_sha256": "afa43bfb8096065b61efb414ec7fd27df6e571bc3ba790d200b627581a3e3bb8",
- "cxr_sha256": "98cc5bd62e4edd3e12a137b6dda040c9e2c6fce320f1b0ae150726aa80348bb7"
+ "cxr_sha256": "925e2de798c26ac36830f162e5fa6fcefd2ed7127288a62d7288b78ae4b4a70e"
 }
