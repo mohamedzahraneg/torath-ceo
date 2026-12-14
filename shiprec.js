@@ -78,12 +78,16 @@
   function opt(name, list, cur, all) { return '<label>' + all + '<select data-srf="' + name + '"><option value="">الكل</option>' + list.map(function (v) { return '<option' + (String(cur) === String(v[0]) ? ' selected' : '') + ' value="' + esc(v[0]) + '">' + esc(v[1]) + '</option>'; }).join('') + '</select></label>'; }
   function uniq(f) { var o = {}; rows().forEach(function (r) { var v = f(r); if (v) o[v] = 1; }); return Object.keys(o).sort().map(function (v) { return [v, v]; }); }
   function freshness() {
-    var s = S.data.sources, d = s.det || {}, lr = d.lastRun || {};
-    var it = function (t, at, note) { return '<div><div class="t">' + t + '</div><div class="v" style="font-size:14px">' + (at ? '<span class="num">' + esc(cairo(at)) + '</span>' : '<span class="sub">غير متاح</span>') + '</div><div class="s">' + (note || '') + '</div></div>'; };
+    var s = S.data.sources, d = s.det || {}, lr = d.lastRun || {}, ok = d.lastOkRun || {};
+    var STOP = { fin_sync_not_done: 'شرط انتظار المسار 13 (اتصلّح 14/12)', money_ran_recently: 'التشغيلة المالية اشتغلت من أقل من 50 دقيقة', retry_after_pending: 'بوسطة طالبة ننتظر', rate_429: 'بوسطة رفضت لكثرة الطلبات', auth_401: 'الصلاحية اترفضت', auth_403: 'الصلاحية اترفضت' };
+    var it = function (t, at, note, dOnly) { return '<div><div class="t">' + t + '</div><div class="v" style="font-size:14px">' + (at ? '<span class="num">' + esc(dOnly ? cairo(at).slice(0, 10) : cairo(at)) + '</span>' + (dOnly ? ' <span class="sub">(تاريخ بس من غير ساعة)</span>' : '') : '<span class="sub">غير متاح</span>') + '</div><div class="s">' + (note || '') + '</div></div>'; };
     return '<section class="pn noprint"><div class="lgd" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'
-      + it('تفاصيل بوسطة (المسار المستقل)', d.lastOk, n(d.ok) + ' شحنة مقروءة' + (d.notFound ? ' • ' + n(d.notFound) + ' مش موجودة' : '') + (d.errors ? ' • ' + n(d.errors) + ' خطأ' : '') + (lr.ended ? ' • آخر تشغيل ' + esc(cairo(lr.ended).slice(5)) + (lr.stopped_reason ? ' (' + esc(lr.stopped_reason) + ')' : '') : ''))
-      + it('ماليات الشحنات (التكامل الحالي)', s.fin && s.fin.lastUpdate, 'بيتحدث مرتين يومياً 04:20 و16:20')
-      + it('الشحنات (الحالات)', s.ship && s.ship.lastUpdate, 'بيتحدث كل دقيقتين')
+      + it('آخر بيانات مالية من بوسطة', d.lastOk, n(d.ok) + ' شحنة مقروءة' + (d.notFound ? ' • ' + n(d.notFound) + ' مش موجودة' : '') + (d.errors ? ' • ' + n(d.errors) + ' خطأ' : ''))
+      + it('آخر محاولة مزامنة', lr.ended, lr.ended ? n(Number(lr.calls) || 0) + ' نداء' + (Number(lr.calls) ? '' : ' — مش مزامنة ناجحة') + (lr.stopped_reason ? ' • سبب الوقف: ' + esc(STOP[lr.stopped_reason] || lr.stopped_reason) : '') : '')
+      + it('آخر مزامنة ناجحة فعلاً', ok.ended, ok.ended ? n(Number(ok.calls) || 0) + ' نداء • ' + n(Number(ok.ok) || 0) + ' قراية سليمة' : 'مفيش تشغيلة ناجحة متسجلة')
+      + '<div><div class="t">شحنات مستنية / بياناتها قديمة</div><div class="v" style="font-size:14px"><span class="num">' + n(d.waitFirst || 0) + '</span> مستنية أول قراية • <span class="num">' + n(d.stale || 0) + '</span> قديمة</div><div class="s">القديمة = ميعاد فحصها عدّى أو آخر قراية فشلت' + (d.fin13 && d.fin13.status !== 'fin13_updated_today' ? ' • ⚠ المسار 13 ماحدّثش شحنات يوم التشغيلة (آخر تحديث ' + esc(d.fin13.day || 'غير متاح') + ') — اكتشاف الجديد ممكن يكون ناقص' : '') + '</div></div>'
+      + it('ماليات الشحنات (التكامل الحالي)', s.fin && s.fin.lastUpdate, 'بيتحدث مرتين يومياً 04:20 و16:20', s.fin && s.fin.dateOnly)
+      + it('الشحنات (الحالات)', s.ship && s.ship.lastUpdate, 'بيتحدث كل دقيقتين', s.ship && s.ship.dateOnly)
       + '<div><div class="t">وصول التحويل لحساب تراث</div><div class="v" style="font-size:14px"><span class="sub">غير متاح</span></div><div class="s">برا نطاق الصفحة — المعروض هو اللي بوسطة أعلنته بس</div></div>'
       + '</div>' + ((S.data.warn || []).length ? '<p class="msg">⚠ ' + S.data.warn.map(esc).join(' • ') + '</p>' : '') + '<p class="pgs" style="font-size:12px;margin:0">الصفحة اتجهزت <span class="num">' + esc(cairo(S.data.asOf)) + '</span> بتوقيت القاهرة • <button type="button" class="mggs" data-sr="reload">تحديث دلوقتي</button></p></section>';
   }
