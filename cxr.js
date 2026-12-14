@@ -13,6 +13,7 @@
     '.cx-note{color:var(--muted);font-size:12px;margin:6px 0}',
     '.cx-f{display:flex;flex-direction:column;gap:8px;margin:10px 0}.cx-f>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
     '.cx-ch{min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.cx-ch.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}.cx-ch[disabled]{opacity:.45;cursor:not-allowed}',
+    '.cx-stale{border:1px solid var(--red);background:var(--red-soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px}',
     '.cx-sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cx-sel{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.cx-sel select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}',
     '.cx-ks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:10px 0}.cx-ks4{grid-template-columns:repeat(4,minmax(0,1fr))}',
     '.cx-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:3px solid var(--line)}.cx-k .l{font-size:12.5px;color:var(--muted)}.cx-k .v{font-size:24px;font-weight:700;margin:2px 0}.cx-k .n{font-size:11.5px;color:var(--muted)}',
@@ -119,7 +120,8 @@
     var ln = L.filter(function (x) { return x.cid === c.id; }); if (ln.length) a.push('UTM: ' + ln.map(function (x) { return x.cls.replace(/ \(.*\)/, ''); }).filter(function (v, i, z) { return z.indexOf(v) === i; }).join('، ') + ' (' + ln.length + ' إعلان)');
     var px = (c.AS || []).map(function (s) { return s.m && s.m.px; }).filter(function (v) { return v && v !== MAIN_PX; }); if (px.length) a.push('بكسل غير «Torath - Main» في ' + px.length + ' مجموعة — مش محسوم');
     if (c.accOk === false) a.push('الحساب مش متقري'); if (r.w && r.w.sp == null) a.push('الصرف غير متاح'); return a; }
-  function gate(r) { // جاهزية التوصية بالإيقاف/التوسع — الحكم مش من عدد المؤكد لوحده
+  var REVIEW_CPA = 332; // مؤشر مراجعة مالي مساعد بس (CLAUDE.md) — مش وقف ولا شرط للتوسع
+  function gate(r) { // 14/12 08:08: إرشادات مراجعة مبدئية — مش شروط مانعة؛ اللي مش متحقق بيتكتب ويقلل الثقة
     var w = r.w, g = []; if (ageD(r.c) < 7) g.push('عمرها ' + ageD(r.c) + ' يوم (أقل من 7)'); if (w.conf < MIN_CONF) g.push(w.conf + ' مؤكد بس');
     var mat = w.reg ? Math.round((1 - w.op / w.reg) * 100) : 0; if (mat < 60) g.push('النضج ' + mat + '% (المقفول من الطلبات)');
     if (w.provenPct == null || w.provenPct < 50) g.push('الإسناد المثبت ' + (w.provenPct == null ? '—' : w.provenPct + '%')); return g; }
@@ -136,17 +138,28 @@
     var trend = function (r) { return r.d7 && r.p && r.d7.cConf != null && r.p.cConf != null && r.d7.conf >= 5 && r.p.conf >= 5 ? Math.round((r.d7.cConf / r.p.cConf - 1) * 100) : null; };
     m.pool.forEach(function (r) { var t = trend(r); if (t != null && t <= -20) best.push(['بتتحسن', r, 'تكلفة المؤكد ' + f(r.d7.cConf) + ' آخر 7 أيام مقابل ' + f(r.p.cConf) + ' قبلها (' + t + '%)']); if (t != null && t >= 25) worst.push(['بتتراجع', r, 'تكلفة المؤكد ' + f(r.d7.cConf) + ' مقابل ' + f(r.p.cConf) + ' (+' + t + '%)']); });
     m.pool.forEach(function (r) { var w = r.w; if (!w || w.sp == null || w.sp <= 0) return; var g = (prodCmp.filter(function (x) { return x.p === r.c.prod; })[0] || {}).med;
-      if (w.reg === 0 && ageD(r.c) >= 3) perf.push([r, 'صرف ' + f(w.sp) + ' و0 طلب' + (g ? ' (وسيط مؤكد المنتج ' + f(g) + ')' : '')]);
+      var ref = g || REVIEW_CPA; // 14/12 08:08: تنبيه دايماً على صرف عالي من غير نتائج — حتى تحت 10 مؤكد ومهما كان عمرها
+      if (w.reg === 0) perf.push([r, 'صرف ' + f(w.sp) + ' و0 طلب' + (ageD(r.c) < 3 ? ' (حملة جديدة عمرها ' + ageD(r.c) + ' يوم)' : '') + (g ? ' • وسيط مؤكد المنتج ' + f(g) : '')]);
+      else if (w.conf === 0 && w.sp >= ref) perf.push([r, 'صرف ' + f(w.sp) + ' و' + w.reg + ' طلب من غير ولا مؤكد — الصرف ≥ ' + (g ? 'وسيط مؤكد المنتج ' + f(g) : 'مؤشر المراجعة ' + REVIEW_CPA)]);
       else if (w.conf > 0 && (w.proven || 0) === 0) attr.push([r, 'صرف ' + f(w.sp) + ' و' + w.conf + ' مؤكد كلهم مستنتجين أو مش مثبتين — ضعف إسناد، مش بالضرورة ضعف أداء']);
       var is = issues(r); if (is.length && r.c.st === 'ACTIVE') data.push([r, is.join(' • ')]); });
     m.pool.forEach(function (r) { var w = r.w; if (!w || r.c.st !== 'ACTIVE' || !(w.sp > 0)) return; var g = gate(r), pm = (prodCmp.filter(function (x) { return x.p === r.c.prod; })[0] || {}).med, cf = conf_(r.c, w);
-      var act = 'متابعة — مفيش حكم', why = '';
-      if (g.length) why = 'مش جاهزة للحكم: ' + g.join('، ');
-      else if (!pm) why = 'مفيش حملات تانية مؤهلة لنفس المنتج للمقارنة';
+      var act = 'متابعة — مفيش حكم', why = '', grp = (prodCmp.filter(function (x) { return x.p === r.c.prod; })[0] || {}).E || [], evs = {};
+      grp.forEach(function (x) { if (x.c.optEv) evs[x.c.optEv] = (evs[x.c.optEv] || 0) + 1; }); var evMain = Object.keys(evs).sort(function (a, b) { return evs[b] - evs[a]; })[0];
+      var evNote = evMain && r.c.optEv && r.c.optEv !== evMain ? ' • حدث التحسين مختلف (' + evL(r.c.optEv) + ' مقابل ' + evL(evMain) + ') — المقارنة تقريبية' : '';
+      if (!pm) why = 'مفيش حملات تانية فيها ' + MIN_CONF + ' مؤكد أو أكتر لنفس المنتج للمقارنة';
+      else if (w.conf === 0) why = 'مفيش مؤكد لسه — شوف التنبيهات';
       else if (w.cConf >= pm * 1.5) { act = 'مراجعة (مرشحة للإيقاف)'; why = 'تكلفة المؤكد ' + (w.cConf / pm).toFixed(1) + '× وسيط المنتج'; }
       else if (w.cConf <= pm * 0.8) { act = 'مراجعة (مرشحة للتوسع)'; why = 'تكلفة المؤكد أقل من وسيط المنتج بـ' + Math.round((1 - w.cConf / pm) * 100) + '%'; }
       else { act = 'استمرار'; why = 'قريبة من وسيط المنتج'; }
-      cand.push({ r: r, act: act, why: why, nums: 'صرف ' + f(w.sp) + ' • ' + w.conf + ' مؤكد (' + (w.proven || 0) + ' مثبت) • تكلفة المؤكد ' + f(w.cConf) + (w.cProv != null ? ' • المثبت ' + f(w.cProv) : '') + ' • عمرها ' + ageD(r.c) + ' يوم', conf: cf[0], miss: missing(r) }); });
+      // 14/12 08:37: مؤشرات حجم العينة تجريبية (مش قواعد معتمدة من المالك) — بتتكتب وبتقلل الثقة بس، ومابتغيرش التوصية
+      var smallS = /للإيقاف/.test(act) && w.sp < pm * 4, smallE = /للتوسع/.test(act) && w.conf < 5;
+      if (smallS) why += ' • مؤشر تجريبي للعينة: الصرف ' + f(w.sp) + ' أقل من تمن 4 مؤكد بوسيط المنتج (' + f(pm * 4) + ')';
+      if (smallE) why += ' • مؤشر تجريبي للعينة: ' + w.conf + ' مؤكد بس (أقل من 5)';
+      why += evNote + (g.length ? ' • إرشادات مش متحققة (مش مانعة): ' + g.join('، ') : '');
+      var tr = trend(r), cfx = smallS || smallE ? 'منخفضة' : g.length >= 2 && cf[0] === 'عالية' ? 'متوسطة' : cf[0];
+      cand.push({ r: r, act: act, why: why, nums: 'صرف ' + f(w.sp) + ' • ' + w.reg + ' حقيقي / ' + w.conf + ' مؤكد (' + (w.proven || 0) + ' مثبت) / ' + w.dl + ' مسلّم • تكلفة الحقيقي ' + f(w.cReg) + ' • المؤكد ' + f(w.cConf) + (w.cProv != null ? ' • المثبت ' + f(w.cProv) : '') + ' • المسلّم ' + f(w.cDl) + (w.prov ? ' (مبدئي)' : '')
+        + (tr != null ? ' • الاتجاه ' + (tr > 0 ? '+' : '') + tr + '%' : '') + ' • عمرها ' + ageD(r.c) + ' يوم' + ' • مؤشر المراجعة المالي ' + REVIEW_CPA + ' (مساعد بس)', conf: cfx, miss: missing(r), pm: pm, small: smallS || smallE }); });
     // كريم مقابل عساف: على المنتجات المشتركة بس — المنتجات متوزعة بينهم (عساف = الحوامل، كريم = الباقي)
     var mkCmp = prodCmp.map(function (g) { var a = {}; g.E.forEach(function (r) { var x = a[r.c.mk] = a[r.c.mk] || { sp: 0, conf: 0 }; x.sp += r.w.sp; x.conf += r.w.conf; }); return { p: g.p, a: a }; }).filter(function (x) { return Object.keys(x.a).length > 1; });
     var mkTot = {}; m.pool.forEach(function (r) { if (!r.w || r.w.sp == null) return; var x = mkTot[r.c.mk] = mkTot[r.c.mk] || { sp: 0, conf: 0, prods: {} }; x.sp += r.w.sp; x.conf += r.w.conf; if (r.c.prod) x.prods[r.c.prod] = 1; });
@@ -199,11 +212,13 @@
   }
   function fresh(m, data) {
     var M = m.M, t = function (v) { if (!v) return 'غير متاح'; var d = new Date(v); return isNaN(d) ? esc(v) : d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); };
-    var spAt = M.levels && M.levels.fresh && M.levels.fresh.raw && M.levels.fresh.raw.newest || (M.discovery && M.discovery.newest), ordAt = M.snapBuilt, builtAt = M.built;
+    var TA = RAW && RAW.trackq && RAW.trackq.asOf || {}, cai = function (v) { return v ? String(v).replace(' ', 'T') + ':00+02:00' : null; }; // 14/12 08:59: وقت مزامنة الصرف نفسها (مش وقت قراية النتايج أو الاكتشاف)
+    var spAt = cai(TA.ads), ordAt = cai(TA.orders) || M.snapBuilt, builtAt = M.built, spAge = spAt ? (Date.now() - Date.parse(spAt)) / 36e5 : null;
     var age = builtAt ? (Date.now() - Date.parse(builtAt)) / 36e5 : null, stale = M.stale || age == null || age > 3;
-    return '<div class="cx-fr">' + '<span>آخر تحديث ناجح للتقرير: <b class="num">' + t(builtAt) + '</b></span><span>بيانات الصرف من Meta: <b class="num">' + t(spAt) + '</b></span><span>بيانات الطلبات: <b class="num">' + t(ordAt) + '</b></span>'
+    return '<div class="cx-fr">' + '<span>آخر بناء ناجح للتقرير: <b class="num">' + t(builtAt) + '</b></span><span>آخر مزامنة صرف من Meta: <b class="num">' + t(spAt) + '</b></span><span>آخر تحديث للطلبات: <b class="num">' + t(ordAt) + '</b></span>'
       + '<button type="button" class="cx-ch noprint" data-cx="act:refresh">تحديث العرض</button><button type="button" class="cx-ch noprint" data-cx="act:xls">تصدير Excel</button><button type="button" class="cx-ch noprint" data-cx="act:pdf">PDF / طباعة</button></div>'
-      + (lastErr ? '<p class="cx-warn">⚠ ' + esc(lastErr) + '</p>' : '') + (stale ? '<p class="cx-warn">⚠ البيانات دي آخر نسخة صحيحة، وعدّى عليها ' + (age == null ? '؟' : Math.round(age)) + ' ساعة — المزامنة ممكن تكون متأخرة</p>' : '')
+      + (lastErr ? '<p class="cx-warn">⚠ ' + esc(lastErr) + '</p>' : '') + (stale ? '<p class="cx-warn cx-stale" role="alert">⚠ <b>البيانات قديمة — مش أرقام دلوقتي.</b> آخر بناء ناجح للتقرير: <b class="num">' + t(builtAt) + '</b> (من ' + (age == null ? '؟' : Math.round(age)) + ' ساعة). بناء البيانات الآلي متأخر أو واقف، وكل الأرقام والخلاصة والتوصيات تحت محسوبة على بيانات التاريخ ده لحد ما المزامنة الطبيعية ترجع.' + (M.stale && M.staleWhy ? ' السبب المسجل: ' + esc(M.staleWhy) : '') + '</p>' : '')
+      + (spAge != null && spAge > 2 ? '<p class="cx-warn cx-stale" role="alert">⚠ <b>بيانات الصرف من Meta قديمة:</b> آخر مزامنة صرف ناجحة <b class="num">' + t(spAt) + '</b> (من ' + Math.round(spAge) + ' ساعة)، أقدم من بيانات الطلبات. تكلفة الطلب والخلاصة والتوصيات محسوبة على صرف لحد الوقت ده بس — مش حديثة.</p>' : spAt ? '' : '<p class="cx-warn">وقت مزامنة الصرف مش متاح في البيانات — تكلفة الطلب ممكن تكون مبنية على صرف قديم</p>')
       + (m.accMiss.length ? '<p class="cx-warn">الصرف الكلي حد أدنى: ' + m.accMiss.map(function (a) { return esc(a.name) + ' (' + esc(a.mk) + ') — ' + esc(a.why || 'الصرف مش متزامن'); }).join(' • ') + '</p>' : '')
       + '<p class="cx-note">طلبات الفترة الأخيرة أغلبها لسه مفتوح، فتكلفة المسلّم «مبدئية» لحد ما تتقفل • الطلبات المنسوبة للمسوق بس (من غير حملة) مش جوه الجدول — موجودة في «ملخص المسوقين» • المؤكد مؤشر لوحده ومش جوه شريط الحالات</p>';
   }
@@ -218,9 +233,9 @@
       + '<div class="cx-g3">' + box('g', 'الأفضل (جوه نفس المنتج)', I.best, li, 'مفيش منتج فيه حملتين مؤهلتين للمقارنة في الفترة دي')
       + box('r', 'الأسوأ (جوه نفس المنتج)', I.worst, li, 'مفيش حملة أسوأ بوضوح من وسيط منتجها')
       + '<div class="cx-box"><h4>كريم وعساف</h4><ul>' + mk + '</ul><p class="cx-sub">' + (shared ? 'مقارنة عادلة على المنتجات المشتركة:</p><ul>' + shared + '</ul>' : 'مفيش منتج مشترك بينهم في الفترة دي — المنتجات متوزعة (عساف الحوامل، كريم الباقي)، فالإجمالي مش مقارنة عادلة</p>') + '</div></div>'
-      + '<div class="cx-g3" style="margin-top:12px">' + box('r', 'صرف من غير طلبات (ضعف أداء)', I.perf, li2, 'مفيش حملة عمرها 3 أيام أو أكتر صرفت من غير طلبات')
+      + '<div class="cx-g3" style="margin-top:12px">' + box('r', 'تنبيهات: صرف من غير نتائج (تنبيه مش توصية)', I.perf, li2, 'مفيش حملة صرفت من غير طلبات أو من غير مؤكد')
       + box('a', 'طلبات من غير إثبات (ضعف إسناد)', I.attr, li2, 'مفيش') + box('a', 'بيانات ناقصة أو بكسل/UTM مش محسوم', I.data, li2, 'مفيش ملاحظات على الحملات الشغالة') + '</div>'
-      + '<h3 class="cx-h">التوصية الحسابية التلقائية لكل حملة شغالة <small>شروط الحكم: عمر 7 أيام أو أكتر • ' + MIN_CONF + ' مؤكد • نضج 60% • إسناد مثبت 50% — وكلها للمراجعة بس، ومفيش أي تنفيذ</small></h3>'
+      + '<h3 class="cx-h">التوصية الحسابية التلقائية لكل حملة شغالة <small>إرشادات مراجعة مبدئية (مش شروط مانعة): عمر 7 أيام • ' + MIN_CONF + ' مؤكد • نضج 60% • إسناد مثبت 50% — اللي مش متحقق مكتوب جنب الحملة وبيقلل الثقة • مؤشرات حجم العينة (تمن 4 مؤكد قبل الإيقاف، و5 مؤكد قبل التوسع) تجريبية مش معتمدة — بتتكتب وبتقلل الثقة بس • الربحية مش شرط للتوسع • كله للمراجعة بس ومفيش أي تنفيذ</small></h3>'
       + (cand ? '<div class="cx-tw"><table class="cx-t cx-cand"><thead><tr><th>الحملة</th><th>التوصية الحسابية</th><th>السبب</th><th>الأرقام</th><th>الثقة</th><th>بيانات ناقصة ممكن تأثر</th></tr></thead><tbody>' + cand + '</tbody></table></div>' : '<p class="cx-sub">مفيش حملات شغالة بصرف في الفترة دي</p>');
   }
   function agents(raw) { // تلات مصادر منفصلة: الحسابية (فوق) • توصيات الوكلاء • القرارات المعتمدة منك
