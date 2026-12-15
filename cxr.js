@@ -11,7 +11,9 @@
     '.cx-fr{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--muted);margin:6px 0}.cx-fr b{color:var(--ink)}',
     '.cx-warn{background:var(--gold-soft);border:1px solid var(--line);color:var(--gold-text);border-radius:10px;padding:8px 12px;font-size:13px;margin:6px 0}',
     '.cx-note{color:var(--muted);font-size:12px;margin:6px 0}',
-    '.cx-f{display:flex;flex-direction:column;gap:8px;margin:10px 0}.cx-f>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
+    '.cx-f{display:flex;flex-direction:column;gap:8px;margin:10px 0}.cx-f>div:not(.cx-per){display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}.cx-f>div:not(.cx-per)>*{flex:0 0 auto;white-space:nowrap}',
+    '@media (max-width:759px){.mkt{display:flex!important;overflow-x:auto;scrollbar-width:none}.mkt::-webkit-scrollbar{display:none}.mkt button{flex:0 0 auto;white-space:nowrap}}',
+    '.cx-t td.cx-nm .cx-nmt{display:inline-block;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}.cx-t td.cx-nm div.cx-nmt{display:block}.cx-t td.cx-nm .cx-nmt.full{white-space:normal;overflow:visible;max-width:none}',
     '.cx-ch{min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.cx-ch.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}.cx-ch[disabled]{opacity:.45;cursor:not-allowed}',
     '.cx-stale{border:1px solid var(--red);background:var(--red-soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px}',
     '.cx-sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cx-sel{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.cx-sel select,.cx-sel input{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}.cx-sel input{color-scheme:light dark}.cx-per{margin:-2px 0 12px;line-height:1.7}.cx-g3.cx-g4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1100px){.cx-g3.cx-g4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.cx-g3.cx-g4{grid-template-columns:1fr}}.cx-rec{border:1px solid var(--line);border-inline-start:4px solid var(--red);border-radius:10px;padding:10px 12px;margin:8px 0;display:grid;gap:4px;line-height:1.7}.cx-rec.g{border-inline-start-color:var(--teal)}.cx-rh{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}',
@@ -21,7 +23,7 @@
     '.cx-h{font-size:16px;margin:18px 0 8px}.cx-h small{font-weight:400;color:var(--muted);font-size:12px;margin-inline-start:8px}',
     '.cx-tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}',
     '.cx-t{width:100%;border-collapse:collapse;font-size:13px}.cx-t th{background:var(--sunken);color:var(--muted);font-weight:600;font-size:12px;padding:9px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}',
-    '.cx-t td.cx-nm{white-space:normal;min-width:170px;max-width:240px}.cx-t{font-size:12.5px}.cx-t td{padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}.cx-t .a{text-align:left}.cx-c{cursor:pointer}.cx-c:hover td{background:var(--sunken)}',
+    '.cx-t td.cx-nm{white-space:nowrap;min-width:170px;max-width:240px}.cx-t{font-size:12.5px}.cx-t td{padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}.cx-t .a{text-align:left}.cx-c{cursor:pointer}.cx-c:hover td{background:var(--sunken)}',
     '.cx-as td{background:color-mix(in srgb,var(--sunken) 55%,transparent);cursor:pointer;font-size:12.5px}.cx-ad td{font-size:12px;color:var(--muted)}.cx-in{padding-inline-start:22px!important}.cx-in2{padding-inline-start:40px!important}',
     '.cx-tot td{background:var(--sunken);font-weight:700}.cx-tg{color:var(--muted);font-size:11px}',
     '.cx-bar{display:flex;width:96px;height:8px;border-radius:5px;overflow:hidden;background:var(--sunken)}.cx-bar i{display:block;height:100%}.cx-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 3px}',
@@ -98,8 +100,9 @@
     pool.forEach(function (r) { var w = r.w; if (!w) return; if (w.sp == null) T.spNa++; else T.sp += w.sp; ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].forEach(function (k) { T[k] += w[k]; }); T.av += w.av || 0; T.co += w.co || 0; T.inf += w.inf || 0; });
     var elig = pool.filter(function (r) { return r.w && r.w.conf >= MIN_CONF && r.w.sp != null; });
     var med = { cReg: median(elig.map(function (r) { return r.w.cReg; })), cConf: median(elig.map(function (r) { return r.w.cConf; })), cNc: median(elig.map(function (r) { return r.w.cNc; })), cDl: median(elig.map(function (r) { return r.w.cDl; })), cxr: median(elig.map(function (r) { return r.w.cxr; })) };
-    var accMiss = (M.accounts || []).filter(function (a) { return !a.spendSync; });
-    return { M: M, pool: pool, T: T, elig: elig, med: med, accMiss: accMiss };
+    var accSt = function (a) { return a.spendState || (a.spendSync ? 'ok' : 'unknown'); }; // 15/12: الحالة الفعلية من البنّاء (مفيش صرف ≠ فشل مزامنة ≠ مش متاح)
+    var accMiss = (M.accounts || []).filter(function (a) { var st = accSt(a); return st !== 'ok' && st !== 'no_spend'; }), accZero = (M.accounts || []).filter(function (a) { return accSt(a) === 'no_spend'; });
+    return { M: M, pool: pool, T: T, elig: elig, med: med, accMiss: accMiss, accZero: accZero };
   }
 
 
@@ -197,11 +200,11 @@
       var asc = key === 'cReg' || key === 'cDl'; if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1; return asc ? va - vb : vb - va; });
     var h = '<div class="cx-tw"><table class="cx-t"><thead><tr><th>المسوق</th><th>الحملة</th><th>الحالة</th><th class="a">الميزانية</th><th class="a">الصرف</th><th class="a">طلبات</th><th class="a">مؤكد</th><th class="a">مسلّم</th><th class="a">ملغي</th><th class="a">مرتجع</th><th class="a">مفتوح</th><th>توزيع الحالات</th><th class="a">تكلفة<br>الحقيقي</th><th class="a">تكلفة<br>المؤكد</th><th class="a">تكلفة<br>غير الملغي</th><th class="a">تكلفة<br>المسلّم</th><th class="a">تكلفة المؤكد<br>المثبت</th><th class="a">مثبت</th><th>الثقة</th></tr></thead><tbody>';
     L.forEach(function (r) { var c = r.c, op = !!S.open[c.id];
-      h += '<tr class="cx-c" data-cx="c:' + esc(c.id) + '"><td class="cx-sub">' + esc(c.mk) + '</td><td class="cx-nm"><span class="cx-tg">' + (op ? '▾' : '▸') + '</span> <bdi>' + esc(c.n) + '</bdi>' + '<div class="cx-sub">' + (c.prod ? esc(c.prod) + ' • ' : '') + 'التحسين: ' + esc(evL(c.optEv)) + '</div></td><td>' + stL(c.st) + '</td><td class="a">' + budL(c.bud) + '</td>' + rowCells(c, r.w, m.med, 'c') + '</tr>';
+      h += '<tr class="cx-c" data-cx="c:' + esc(c.id) + '"><td class="cx-sub">' + esc(c.mk) + '</td><td class="cx-nm"><span class="cx-tg">' + (op ? '▾' : '▸') + '</span> <bdi class="cx-nmt" title="' + esc(c.n) + '">' + esc(c.n) + '</bdi>' + '<div class="cx-sub cx-nmt" title="' + (c.prod ? esc(c.prod) + ' • ' : '') + 'التحسين: ' + esc(evL(c.optEv)) + '">' + (c.prod ? esc(c.prod) + ' • ' : '') + 'التحسين: ' + esc(evL(c.optEv)) + '</div></td><td>' + stL(c.st) + '</td><td class="a">' + budL(c.bud) + '</td>' + rowCells(c, r.w, m.med, 'c') + '</tr>';
       if (op) (c.AS || []).forEach(function (a) { var w = W(a, S.per); if (!w || !(w.sp || w.reg)) return; var oa = !!S.openAs[a.id], ev = a.m && a.m.ev;
-        h += '<tr class="cx-as" data-cx="a:' + esc(a.id) + '"><td></td><td class="cx-in cx-nm"><span class="cx-tg">' + (oa ? '▾' : '▸') + '</span> مجموعة: <bdi>' + esc(a.n) + '</bdi></td><td>' + stL(a.st) + '</td><td class="cx-sub" title="' + esc(ev && ev.src || '') + '">' + esc(ev ? ev.l : 'غير متاح من Meta') + '</td><td class="a">' + budL(a.bud) + '</td>' + rowCells(a, w, m.med, 'a') + '</tr>';
+        h += '<tr class="cx-as" data-cx="a:' + esc(a.id) + '"><td></td><td class="cx-in cx-nm"><span class="cx-tg">' + (oa ? '▾' : '▸') + '</span> مجموعة: <bdi class="cx-nmt" title="' + esc(a.n) + '">' + esc(a.n) + '</bdi></td><td>' + stL(a.st) + '</td><td class="cx-sub" title="' + esc(ev && ev.src || '') + '">' + esc(ev ? ev.l : 'غير متاح من Meta') + '</td><td class="a">' + budL(a.bud) + '</td>' + rowCells(a, w, m.med, 'a') + '</tr>';
         if (oa) (a.ads || []).forEach(function (d) { var wd = W(d, S.per); if (!wd || !(wd.sp || wd.reg)) return;
-          h += '<tr class="cx-ad"><td></td><td class="cx-in2 cx-nm">إعلان: <bdi>' + esc(d.n) + '</bdi></td><td>' + stL(d.st) + '</td><td></td>' + rowCells(d, wd, m.med, 'd') + '</tr>'; }); }); });
+          h += '<tr class="cx-ad"><td></td><td class="cx-in2 cx-nm">إعلان: <bdi class="cx-nmt" title="' + esc(d.n) + '">' + esc(d.n) + '</bdi></td><td>' + stL(d.st) + '</td><td></td>' + rowCells(d, wd, m.med, 'd') + '</tr>'; }); }); });
     var T = m.T; h += unRow(m);
     h += '<tr class="cx-tot"><td></td><td>الإجمالي (' + L.length + ' حملة)</td><td></td><td></td><td class="a">' + f0(T.sp) + (T.spNa ? '<div class="cx-sub">+ ' + T.spNa + ' حملة صرفها غير متاح</div>' : '') + '</td>' + ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].map(function (k) { return '<td class="a num">' + T[k] + '</td>'; }).join('') + '<td></td>'
       + [[T.reg], [T.conf], [T.reg - T.cx], [T.dl], [T.av + T.co]].map(function (d) { return '<td class="a">' + f0(div(T.sp, d[0])) + '</td>'; }).join('') + '<td class="a">' + (T.conf ? '<span class="num">' + pc(T.av + T.co, T.conf) + '%</span>' : '—') + '</td><td></td></tr>';
@@ -210,7 +213,7 @@
   function kpis(m) {
     var T = m.T, k = function (l, v, n, cls) { return '<div class="cx-k ' + (cls || '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="n">' + (n || '') + '</div></div>'; };
     var p = function (n) { return T.reg ? '<span class="num">' + pc(n, T.reg) + '%</span> من الطلبات' : ''; };
-    return '<div class="cx-ks">' + k('الصرف الإعلاني', f0(T.sp), m.accMiss.length ? 'حد أدنى — ' + m.accMiss.length + ' حساب مش متقري صرفه' : 'جنيه', 'gold')
+    return '<div class="cx-ks">' + k('الصرف الإعلاني', f0(T.sp), m.accMiss.length ? 'حد أدنى — ' + m.accMiss.length + ' حساب صرفه مش مؤكد' : 'جنيه', 'gold')
       + k('الطلبات الحقيقية', f0(T.reg), 'من الإسناد، مش من Meta', 'pr') + k('المؤكدة', f0(T.conf), p(T.conf) + ' (مؤشر لوحده)', 'pr')
       + k('المسلّمة', f0(T.dl), p(T.dl), 'teal') + k('الملغاة', f0(T.cx), p(T.cx), 'red') + k('المرتجعة', f0(T.ret), p(T.ret), 'amb') + k('لسه مفتوحة', f0(T.op), p(T.op), 'pr') + '</div>'
       + '<div class="cx-ks cx-ks4">' + k('تكلفة الطلب الحقيقي', f0(div(T.sp, T.reg)), 'الصرف ÷ الطلبات') + k('تكلفة الطلب المؤكد', f0(div(T.sp, T.conf)), 'الصرف ÷ المؤكد')
@@ -236,7 +239,8 @@
       + '<button type="button" class="cx-ch noprint" data-cx="act:refresh">تحديث العرض</button><button type="button" class="cx-ch noprint" data-cx="act:xls">تصدير Excel</button><button type="button" class="cx-ch noprint" data-cx="act:pdf">PDF / طباعة</button></div>'
       + (lastErr ? '<p class="cx-warn">⚠ ' + esc(lastErr) + '</p>' : '') + (stale ? '<p class="cx-warn cx-stale" role="alert">⚠ <b>البيانات قديمة — مش أرقام دلوقتي.</b> آخر بناء ناجح للتقرير: <b class="num">' + t(builtAt) + '</b> (من ' + (age == null ? '؟' : Math.round(age)) + ' ساعة). بناء البيانات الآلي متأخر أو واقف، وكل الأرقام والخلاصة والتوصيات تحت محسوبة على بيانات التاريخ ده لحد ما المزامنة الطبيعية ترجع.' + (M.stale && M.staleWhy ? ' السبب المسجل: ' + esc(M.staleWhy) : '') + '</p>' : '')
       + (spAge != null && spAge > 2 ? '<p class="cx-warn cx-stale" role="alert">⚠ <b>بيانات الصرف من Meta قديمة:</b> آخر مزامنة صرف ناجحة <b class="num">' + t(spAt) + '</b> (من ' + Math.round(spAge) + ' ساعة)، أقدم من بيانات الطلبات. تكلفة الطلب والخلاصة والتوصيات محسوبة على صرف لحد الوقت ده بس — مش حديثة.</p>' : spAt ? '' : '<p class="cx-warn">وقت مزامنة الصرف مش متاح في البيانات — تكلفة الطلب ممكن تكون مبنية على صرف قديم</p>')
-      + (m.accMiss.length ? '<p class="cx-warn">الصرف الكلي حد أدنى: ' + m.accMiss.map(function (a) { return esc(a.name) + ' (' + esc(a.mk) + ') — ' + esc(a.why || 'الصرف مش متزامن'); }).join(' • ') + '</p>' : '')
+      + (m.accMiss.length ? '<p class="cx-warn">الصرف الكلي حد أدنى: ' + m.accMiss.map(function (a) { return esc(a.name) + ' (' + esc(a.mk) + ') — ' + esc(a.spendWhy || a.why || 'حالة المزامنة غير معروفة'); }).join(' • ') + '</p>' : '')
+      + (m.accZero.length ? '<p class="cx-note">مفيش صرف الشهر ده (مش نقص بيانات): ' + m.accZero.map(function (a) { return esc(a.name) + ' (' + esc(a.mk) + ')'; }).join(' • ') + ' — المزامنة شغالة وقراية ميتا المستقلة صفر</p>' : '')
       + '<p class="cx-note">طلبات الفترة الأخيرة أغلبها لسه مفتوح، فتكلفة المسلّم «مبدئية» لحد ما تتقفل • الطلبات المنسوبة للمسوق بس (من غير حملة) مش جوه الجدول — موجودة في «ملخص المسوقين» • المؤكد مؤشر لوحده ومش جوه شريط الحالات</p>';
   }
   function summary(m) {
@@ -322,7 +326,7 @@
   if (!window.__CMP_SOURCE) window.__CMP_SOURCE = function (ok, ko) { google.script.run.withSuccessHandler(function (d) { RAW = d; var c = d && d.ext && d.ext.campaigns; if (c && c.meta) c.__dashAt = d.builtAt || ''; ok(c); }).withFailureHandler(ko).portalMos(); };
   // تحديث تلقائي: كل 15 دقيقة طول ما التبويب مفتوح والصفحة ظاهرة (البيانات نفسها بتتبني كل ساعة)
   setInterval(function () { if (CMPV.tab === 'cxr' && CMPV.data && document.visibilityState === 'visible' && document.getElementById('cxr')) reload(false); }, 15 * 60e3);
-  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-cx]'); if (!t || !document.getElementById('cxr')) return; var v = t.getAttribute('data-cx'), i = v.indexOf(':'), g = v.slice(0, i), k = v.slice(i + 1);
+  document.addEventListener('click', function (e) { var nm = e.target.closest && e.target.closest('#cxr .cx-nmt'); if (nm && window.matchMedia && window.matchMedia('(hover: none)').matches && nm.scrollWidth > nm.clientWidth + 1 && !nm.classList.contains('full')) { nm.classList.add('full'); e.stopPropagation(); return; } var t = e.target.closest && e.target.closest('[data-cx]'); if (!t || !document.getElementById('cxr')) return; var v = t.getAttribute('data-cx'), i = v.indexOf(':'), g = v.slice(0, i), k = v.slice(i + 1);
     if (g === 'per' && k === 'cu' && !S.cf && DAYS()) { var dt = DAYS().to, z = new Date(dt + 'T00:00:00Z'); z.setUTCDate(z.getUTCDate() - 6); S.ct = dt; S.cf = z.toISOString().slice(0, 10) < DAYS().from ? DAYS().from : z.toISOString().slice(0, 10); }
     if (g === 'per' || g === 'mk' || g === 'run') S[g] = k; else if (g === 'c') S.open[k] = !S.open[k]; else if (g === 'a') S.openAs[k] = !S.openAs[k];
     else if (g === 'act') { if (k === 'refresh') return reload(true); if (k === 'xls') return xls(); if (k === 'pdf') { var b = document.getElementById('pdf'); return b ? b.click() : window.print(); } }
