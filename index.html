@@ -1702,7 +1702,7 @@ function cmpSourcePortal_(ok, ko) { google.script.run.withSuccessHandler(functio
 // التبويبين: التبويب الأول = mkRep() نفسها بالحرف. الإضافة مقفولة افتراضياً (config.js: campaignsTab = true للتفعيل)
 function mkrTabs_() {
   if (!(window.__TORATH_CFG && window.__TORATH_CFG.campaignsTab === true)) return mkRep();
-  if (!D || D.__role !== 'admin') return mkRep();   // 10/12 (المالك): التبويب للمالك بس — حامد وأي مستخدم تاني يشوف التقرير الحالي زي ما هو بالحرف
+  if (!D || (D.__role !== 'admin' && (D.__tabs || []).indexOf('mkr') < 0)) return mkRep();   // 16/12 (المالك 07:50): التبويبات التلاتة لأي حد معاه «تقرير المسوقين» — والبيانات نفسها متفلترة على الخادم حسب صلاحيته ونطاقه
   var bar = '<div class="mkt noprint" role="tablist" aria-label="تقرير المسوقين">' + [['sum', 'ملخص المسوقين'], ['camp', 'أداء الحملات']].concat(window.__CXR && window.__TORATH_CFG.cxrTab !== false ? [['cxr', 'التقرير التنفيذي للحملات']] : []).map(function (t) { return '<button type="button" role="tab" data-mkt="' + t[0] + '" aria-selected="' + (CMPV.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (CMPV.tab === 'cxr' && window.__CXR && window.__TORATH_CFG.cxrTab !== false) { cmpLoad_(); return bar + window.__CXR.html(); } // 14/12 (المالك): التقرير التنفيذي — نفس بيانات «أداء الحملات»
   if (CMPV.tab !== 'camp') return bar + mkRep();
