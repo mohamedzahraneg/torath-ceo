@@ -457,6 +457,10 @@ function mkCards(S,mn,PS){var h='',rate=function(o){var c=o[2]+o[4]+o[5];return 
 // كل أرقام الأقسام دي «طلبات الفترة»: الطلبات اللي اتعملت في الفترة وحالتها النهارده (المسلّم منها، والملغي، …) — البسط والمقام من نفس الطلبات
 var MKC={ahmed:1,karim:2};
 function mkDn(s){var a=String(s).split('-');return Math.round(Date.UTC(+a[0],a[1]-1,+a[2])/864e5)}
+// 16/12 (موافقة المالك 17:01): ملخص المسوقين بالطلب الحقيقي بتاع Torath CO (السيرفر بيشيل المكرر والاستبدال والاسترجاع). لو القاعدة مش واصلة أو أي يوم في الفترة مش مطابق ⇐ الأرقام مستخبية بتحذير، وباقي الصفحة شغال
+function mxGuard(f,e){var M=D.mko;if(!M)return {hide:false,html:''};var t=iso(new Date());if(M.dup!==1)return {hide:true,html:alert('wn','قاعدة الطلب الحقيقي (المكرر) مش واصلة من السيرفر دلوقتي — أرقام الطلبات هنا مستخبية لحد ما ترجع.')};
+ var c=M.chk||{bad:[]},b=(c.bad||[]).filter(function(d){return d>=f&&d<=e});if(b.length)return {hide:true,html:alert('bad','أرقام الطلبات هنا مستخبية: مش مطابقة لـ Torath CO في '+b.map(dlab).join('، ')+'. باقي الصفحة شغال عادي.')};
+ return {hide:false,html:c.td&&c.td>=f&&c.td<=e&&c.td===t?alert('wn','أرقام النهارده قيد التحديث: Torath CO بيحدّث عدد الطلبات كل 5 دقايق.'):''}}
 function mxSlice(f,e){var R=(D.mko&&D.mko.r)||[],a=mkDn(f),b=mkDn(e),L=R.filter(function(x){return x[0]>=a&&x[0]<=b}),S={},T={all:0,sh:0,none:0,mine:0,del:0,vDel:0,open:0,noUtm:0,conf:0,can:0,ret:0,val:0,utm:0,utmK:0,utmA:0};
  ['karim','ahmed'].forEach(function(k){var c=MKC[k],o=S[k]={all:0,conf:0,utm:0,utmOwn:0,utmOther:0,noUtm:0,noUtmWeb:0,del:0,ret:0,can:0,open:0,sh:0,vDel:0,est:0};
   L.forEach(function(x){if(x[2]===c)o.utm++;if(!(x[1]&c))return;o.all++;if(x[1]===3)o.sh++;var mine=c===1?x[5]:x[6];
@@ -532,7 +536,7 @@ function mxFold(h){var i=h.indexOf('<section class="sec"><div class="sh"><h2>و�
 function mkRep(){if(!(D.mk||[]).length)return '<p class="msg">بيانات المسوقين لسه بتتجهز، ارجع بعد 5 دقايق</p>';
  var Z=mkSlice(),f=Z.f,e=Z.e,S=Z.S,mn=Z.mn;
  var h=head('تقرير المسوقين','كريم وعساف: الأداء، وميتا، وكل منتج.');
- h+=mkBar(f,e)+mxUpd()+mxTot(Z)+mxPanels(S,mn,mkPrevSlice(f,e).z.S,f,e)+mxShared(f,e)+(CAN('adspend')?mxFold(mkVs(S,Z.L,f,e)):'');
+ var MXG=mxGuard(f,e);h+=mkBar(f,e)+mxUpd()+MXG.html+(MXG.hide?'':mxTot(Z)+mxPanels(S,mn,mkPrevSlice(f,e).z.S,f,e)+mxShared(f,e)+(CAN('adspend')?mxFold(mkVs(S,Z.L,f,e)):''));
  // كل منتج
  var PR=(D.mkp||[]).filter(function(x){return x[0]>=f&&x[0]<=e}),G={},M={};
  PR.forEach(function(x){if(!(x[1]==='karim'||x[1]==='ahmed'))return;var g=(G[x[1]]||(G[x[1]]={}))[x[2]]||(G[x[1]][x[2]]=[0,0,0,0,0,0,0,0,0]);for(var i=0;i<9;i++)g[i]+=Number(x[i+3])||0;var m=(M[x[2]]||(M[x[2]]={}))[x[1]]||(M[x[2]][x[1]]=[0,0,0,0,0,0,0,0,0]);for(i=0;i<9;i++)m[i]+=Number(x[i+3])||0});
@@ -824,20 +828,37 @@ var MG_CONF = ['تم التأكيد', 'تم تأكيد الشحن', 'قيد ال
 function mgDn_(dn) { return new Date(dn * 864e5).toISOString().slice(0, 10); }
 function mgAge_(a, b) { return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5); }
 function mgOrd_(D) { var O = D && D.ord; if (!O || !Array.isArray(O.ol)) return null; if (O._r) return O._r;
-  O._r = { lo: mgDn_(O.lo + 1), L: O.ol.map(function (x) { return { id: String(x[0]), d: mgDn_(x[1]), st: O.st[x[2]] || '', v: x[3], g: O.gv[x[4]] || 'غير محدد', fu: x[5] === 1, dur: x[6] >= 0 ? x[6] : null, sent: x[7] >= 0 ? mgDn_(x[7]) : null, asg: x[8] >= 0 ? mgDn_(x[8]) : null }; }) }; return O._r; }
+  O._r = { lo: mgDn_(O.lo + 1), L: O.ol.map(function (x) { return { id: String(x[0]), d: mgDn_(x[1]), st: O.st[x[2]] || '', v: x[3], g: O.gv[x[4]] || 'غير محدد', fu: x[5] === 1, dur: x[6] >= 0 ? x[6] : null, sent: x[7] >= 0 ? mgDn_(x[7]) : null, asg: x[8] >= 0 ? mgDn_(x[8]) : null, h: x[9] ? String(x[9]) : null, b: x[10] ? String(x[10]) : null }; }), dup: O.dup === 1, chk: O.chk || null }; return O._r; }
+// 16/12 (موافقة المالك 17:01): «الطلب الحقيقي» = تعريف Torath CO بالحرف (السيرفر بيطبّقه ويبعت أرقام طلبات بس): الاستبدال والاسترجاع برّه • المكرر (نفس العميل ونفس المنتجات خلال 72 ساعة)
+// = طلب واحد بتاريخ أول طلب وقيمته وبأحسن حالة في المجموعة. F = الاستبدال والاسترجاع لوحدهم (سجلات تشغيل، مش مبيعات جديدة) • miss = أول طلب أحسن حالته مش موجود في القايمة
+function mgReal_(R) { if (R._real) return R._real; var by = {}, L = [], F = [], miss = 0; R.L.forEach(function (o) { by[o.id] = o; });
+  R.L.forEach(function (o) { if (o.fu) { F.push(o); return; } if (o.h) return; var b = o.b && o.b !== o.id ? by[o.b] : null; if (o.b && o.b !== o.id && !b) miss++;
+    L.push(b ? { id: o.id, d: o.d, st: b.st, v: o.v, g: o.g, fu: false, dur: b.dur, sent: b.sent, asg: b.asg, grp: 1 } : o); });
+  return (R._real = { L: L, F: F, miss: miss }); }
+// فحص المطابقة: عدد وقيمة كل يوم في الفترة = «طلبات جديدة (من غير المكرر)» وقيمتها في يومي Torath CO + فحص السيرفر لنفس الأيام. النهارده بيتحدث هناك كل 5 دقايق ⇐ «قيد التحديث» بس
+function mgParity_(R, RL, f, e, today) { var bad = {}, td = false, ck = R.chk, from = f < '2026-11-01' ? '2026-11-01' : f, to = e > today ? today : e;
+  if (!R.dup) return { na: 1, bad: [], td: false }; if (RL.miss) return { na: 0, bad: ['miss'], td: false };
+  if (ck && ck.bad) ck.bad.forEach(function (d) { if (d >= from && d <= to) bad[d] = 1; }); if (ck && ck.td && ck.td >= from && ck.td <= to) td = true;
+  var T = {}; (D.days || []).forEach(function (x) { if (x[0] >= from && x[0] <= to) T[x[0]] = [Number(x[2]) || 0, Math.round(Number(x[3]) || 0)]; });
+  var M = {}; RL.L.forEach(function (o) { if (o.d < from || o.d > to) return; var q = M[o.d] || (M[o.d] = [0, 0]); q[0]++; q[1] += o.v || 0; });
+  Object.keys(T).concat(Object.keys(M)).forEach(function (d) { var a = M[d] || [0, 0], b = T[d] || [0, 0]; if (a[0] !== b[0] || Math.round(a[1]) !== b[1]) { if (d === today) td = true; else bad[d] = 1; } });
+  return { na: 0, bad: Object.keys(bad).sort(), td: td }; }
 // 1) دورة حياة الطلبات: كل طلب في مرحلة واحدة بس (حالته الحالية)، للطلبات اللي اتعملت في الفترة
 function mgLife(D, f, e, today) {
-  var R = mgOrd_(D); if (!R || f < R.lo) return null;
-  var L = R.L.filter(function (o) { return o.d >= f && o.d <= e; }), tot = L.length, map = {}, out = [];
+  var R = mgOrd_(D); if (!R || f < R.lo) return null; var RL = mgReal_(R);
+  var L = RL.L.filter(function (o) { return o.d >= f && o.d <= e; }), tot = L.length, map = {}, out = [], tv = 0, tvk = true;
+  L.forEach(function (o) { if (o.v === null) tvk = false; else tv += o.v; });
   MG_STG.forEach(function (s) { s[2].forEach(function (x) { map[x] = s[0]; }); });
   // 05/12 (المالك): «شحن المصنع» من غير إسناد للمندوب = لسه في المخزن ⇐ «جاهز للشحن»؛ بعد الإسناد = «قيد الشحن» من يوم الإسناد
   var stg = function (o) { return o.st === 'شحن المصنع' && !o.asg ? 'ready' : map[o.st]; }, out0 = function (o) { return o.sent || (o.st === 'شحن المصنع' ? o.asg : null); };
   MG_STG.forEach(function (s) { var A = L.filter(function (o) { return stg(o) === s[0]; }), v = 0, vk = true; A.forEach(function (o) { if (o.v === null) vk = false; else v += o.v; });
     var ag = function (o) { return s[0] === 'ship' && out0(o) ? mgAge_(out0(o), today) : mgAge_(o.d, today); }, th = function (o) { return s[0] === 'ship' && out0(o) ? MG_LATE_D : s[4]; };
     var late = s[4] ? A.filter(function (o) { return ag(o) > th(o); }) : [];
-    out.push({ k: s[0], l: s[1], c: s[3], n: A.length, v: vk ? v : null, sh: tot ? A.length / tot : null, late: late.length, thr: s[4], na: !s[2].length, L: A.map(function (o) { return { id: o.id, d: o.d, v: o.v, g: o.g, age: ag(o), from: s[0] === 'ship' && out0(o) ? 'sent' : 'order', fu: o.fu, late: s[4] ? ag(o) > th(o) : false }; }).sort(function (a, b) { return b.age - a.age; }) }); });
+    out.push({ k: s[0], l: s[1], c: s[3], n: A.length, v: vk ? v : null, sh: vk && tvk && tv ? v / tv : null, late: late.length, thr: s[4], na: !s[2].length, L: A.map(function (o) { return { id: o.id, d: o.d, v: o.v, g: o.g, age: ag(o), from: s[0] === 'ship' && out0(o) ? 'sent' : 'order', fu: o.fu, late: s[4] ? ag(o) > th(o) : false }; }).sort(function (a, b) { return b.age - a.age; }) }); });
   var other = L.filter(function (o) { return !stg(o); });
-  return { tot: tot, S: out, other: other.length, otherSt: other.map(function (o) { return o.st; }).filter(function (x, i, a) { return a.indexOf(x) === i; }) };
+  var FL = RL.F.filter(function (o) { return o.d >= f && o.d <= e; }), fv = 0, fs = {}; FL.forEach(function (o) { fv += o.v || 0; fs[o.st] = (fs[o.st] || 0) + 1; });
+  return { tot: tot, tv: tvk ? tv : null, S: out, other: other.length, otherSt: other.map(function (o) { return o.st; }).filter(function (x, i, a) { return a.indexOf(x) === i; }),
+    fu: { n: FL.length, v: fv, st: fs }, chk: mgParity_(R, RL, f, e, today), pre: f < '2026-11-01' };
 }
 // 2) توقع نفاد المخزون: المتاح ÷ متوسط صافي الخارج من المخزن يومياً (شركة الشحن + المندوب − اللي رجع) (آخر 7 أيام، ولو صفر آخر 30). أقل من 3 قطع في 30 يوم = «حركة مش كفاية» من غير توقع
 function mgStock(D, today) {
@@ -938,9 +959,9 @@ function mgPage() {
   // 2) الطلبات والتسليمات والمرتجع والملغي
   var O = X.orders, V = X.deliv, R = X.ret, C = X.can, N = X.supNext, P = X.ship;
   h += grid('الطلبات والتسليمات', [
-    mgCard('day', title('طلبات'), mgV(O.n.c, 'طلب'), 'قيمتها ' + mgV(O.v.c), mgD(O.n, true, lab) + mgD(O.v, true, lab, 1)),
-    mgCard('bd', title('تسليمات'), mgV(V.n.c, 'طلب'), 'قيمتها ' + mgV(V.v.c), mgD(V.n, true, lab) + mgD(V.v, true, lab, 1)),
-    mgCard('day', 'المرتجع والملغي', mgV(X.rc.n.c, 'طلب'), 'قيمتهم ' + mgV(X.rc.v.c) + '<br>مرتجع ' + mgV(R.n.c, '') + ' · ملغي ' + mgV(C.n.c, '') + (X.rc.by && (X.rc.by.co || X.rc.by.cr) ? '<br>' + [X.rc.by.co ? 'شركة الشحن ' + n(X.rc.by.co) : '', X.rc.by.cr ? 'مندوب ' + n(X.rc.by.cr) : ''].filter(Boolean).join(' · ') : ''), mgD(X.rc.n, false, lab) + mgD(X.rc.v, false, lab, 1)
+    mgCard('day', title('طلبات'), mgV(O.n.c, 'طلب'), 'قيمتها ' + mgV(O.v.c) + '<br>بيوم الطلب · من غير المكرر', mgD(O.n, true, lab) + mgD(O.v, true, lab, 1)),
+    mgCard('bd', title('تسليمات'), mgV(V.n.c, 'طلب'), 'قيمتها ' + mgV(V.v.c) + '<br>بيوم التسليم', mgD(V.n, true, lab) + mgD(V.v, true, lab, 1)),
+    mgCard('day', 'المرتجع والملغي', mgV(X.rc.n.c, 'طلب'), 'قيمتهم ' + mgV(X.rc.v.c) + '<br>بيوم الرجوع أو الإلغاء<br>مرتجع ' + mgV(R.n.c, '') + ' · ملغي ' + mgV(C.n.c, '') + (X.rc.by && (X.rc.by.co || X.rc.by.cr) ? '<br>' + [X.rc.by.co ? 'شركة الشحن ' + n(X.rc.by.co) : '', X.rc.by.cr ? 'مندوب ' + n(X.rc.by.cr) : ''].filter(Boolean).join(' · ') : ''), mgD(X.rc.n, false, lab) + mgD(X.rc.v, false, lab, 1)
       + (X.rc.L && X.rc.L.length ? '<button type="button" class="btn sc mgl" aria-expanded="' + MGL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(X.rc.L.length) + ')</button>' : '') + (MGL && X.rc.L && X.rc.L.length ? '<div class="mgpop" role="region" aria-label="الطلبات المرتجعة والملغية">' + mgRcTable(X.rc.L) + '</div>' : ''))
   ]).replace('<div class="k mgk" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي', '<div class="k mgk mgrc" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي');
   h += mgLifeUI(f, e, iso(new Date()));
@@ -1012,17 +1033,24 @@ function mgOrdTable(L, cols) { // تفاصيل الطلبات من غير أي �
     + '</tbody></table></div>' + (L.length > M.length ? '<p class="pgs">معروض أقدم ' + n(M.length) + ' طلب من ' + n(L.length) + '.</p>' : '');
 }
 function mgLifeUI(f, e, today) {
-  var Z = mgLife(D, f, e, today), h = '<section class="pn"><div class="sh"><h2>دورة حياة الطلبات</h2><span class="sub">طلبات ' + rlab(f, e) + ' بحالتها دلوقتي</span></div>';
+  var Z = mgLife(D, f, e, today), h = '<section class="pn"><div class="sh"><h2>دورة حياة الطلبات</h2><span class="sub">اتعملت ' + rlab(f, e) + ' · حالتها النهارده</span></div>';
   if (!Z) return h + '<p class="msg">بيانات الطلبات مش متاحة للفترة دي.</p></section>';
-  if (!Z.tot) return h + '<p class="msg">مفيش طلبات في الفترة دي.</p></section>';
+  if (Z.chk.na) return h + alert('wn', 'قاعدة الطلب الحقيقي (المكرر) مش واصلة من السيرفر دلوقتي — الأرقام مستخبية لحد ما ترجع، علشان ماتتعرضش أرقام فيها مكرر.') + '</section>';
+  if (Z.chk.bad.length) return h + alert('bad', 'أرقام دورة الحياة مستخبية: مش مطابقة لعدد وقيمة الطلبات في Torath CO ' + (Z.chk.bad[0] === 'miss' ? '(طلب ناقص في قايمة الطلبات)' : 'في ' + Z.chk.bad.map(dlab).join('، ')) + '. باقي اللوحة شغال عادي.') + '</section>';
+  var fuL = Z.fu.n ? '<p class="sub" style="margin:8px 0 0">استبدال واسترجاع برّه المبيعات: <b class="num">' + n(Z.fu.n) + '</b> طلب · <bdi dir="ltr">' + n(Z.fu.v) + ' EGP</bdi></p><p class="sub" style="margin:2px 0 0">' + Object.keys(Z.fu.st).map(function (k) { return esc(k || 'من غير حالة') + ' <span class="num">' + n(Z.fu.st[k]) + '</span>'; }).join(' · ') + '</p>' : '';
+  if (!Z.tot) return h + '<p class="msg">مفيش طلبات في الفترة دي.</p>' + fuL + '</section>';
+  if (Z.chk.td) h += alert('wn', 'أرقام النهارده قيد التحديث: Torath CO بيحدّث عدد الطلبات كل 5 دقايق، فممكن يختلف شوية لحد التحديث الجاي.');
+  if (Z.pre) h += alert('wn', 'قبل 1/11 مفيش استبعاد مكرر في Torath CO، فالأيام دي محسوبة من غير استبعاد المكرر.');
+  h += '<p class="sub" style="margin:0 0 8px"><b class="num">' + n(Z.tot) + '</b> طلب حقيقي' + (Z.tv === null ? '' : ' · <bdi dir="ltr">' + n(Z.tv) + ' EGP</bdi>') + '</p>';
   h += '<div class="mglf">' + Z.S.map(function (s) { var on = MGLS === s.k;
     return '<button type="button" class="mgls" data-k="' + s.k + '" aria-pressed="' + on + '"' + (s.na ? ' disabled' : '') + '><span class="mglh"><span class="dm" style="color:' + s.c + '"></span>' + s.l + '</span>'
-      + (s.na ? '<span class="sub">الحالة دي مش موجودة في النظام</span>' : '<b>' + n(s.n) + ' <small>طلب</small></b><span class="sub">' + (s.v === null ? 'القيمة مش متاحة' : n(s.v) + ' ج') + ' · ' + pc(s.sh || 0) + '</span><span class="mgbar"><i style="width:' + ((s.sh || 0) * 100).toFixed(1) + '%;background:' + s.c + '"></i></span>'
+      + (s.na ? '<span class="sub">الحالة دي مش موجودة في النظام</span>' : '<b>' + n(s.n) + ' <small>طلب</small></b><span class="sub">' + (s.v === null ? 'القيمة مش متاحة' : '<bdi dir="ltr">' + n(s.v) + ' EGP</bdi>') + '</span>' + (s.v === null ? '' : '<span class="sub">' + pc(s.sh || 0) + ' من القيمة</span>') + '<span class="mgbar"><i style="width:' + ((s.sh || 0) * 100).toFixed(1) + '%;background:' + s.c + '"></i></span>'
       + (s.thr ? (s.late ? '<span class="mgup0 dn">' + n(s.late) + ' متأخر</span>' : '<span class="sub">مفيش متأخر</span>') : '')) + '</button>'; }).join('') + '</div>';
+  h += fuL;
   if (Z.other) h += alert('wn', n(Z.other) + ' طلب بحالة مش معروفة: ' + esc(Z.otherSt.join('، ')));
   var S = MGLS && Z.S.filter(function (s) { return s.k === MGLS; })[0];
   if (S) h += '<div class="mgo"><p class="kl" style="margin:10px 0 6px">' + S.l + ' — ' + n(S.n) + ' طلب</p>' + (S.L.length ? mgOrdTable(S.L, { g: 1 }) : '<p class="msg">مفيش طلبات في المرحلة دي.</p>') + '</div>';
-  return h + '<p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="المراحل هي حالات الطلب الموجودة في النظام، وكل طلب محسوب مرة واحدة في حالته دلوقتي. «متأخر»: قيد الشحن أكتر من 3 أيام من يوم الإرسال لشركة الشحن أو الإسناد للمندوب (ولو مش متسجل: أكتر من 5 أيام من يوم الطلب)، جديد أكتر من يوم، متأكد أو جاهز للشحن أكتر من يومين من يوم الطلب — لأن النظام مش بيسجل وقت دخول المراحل دي. اضغط على أي مرحلة تشوف طلباتها.">حالات النظام الفعلية، والطلب في مرحلة واحدة. «جاهز للشحن» فيه طلبات المندوب اللي لسه ماتسندتش (لسه في المخزن). «متأخر» قيد الشحن: من يوم الإرسال لشركة الشحن أو الإسناد للمندوب.</p></section>';
+  return h + '<p class="pgs" style="font-size:12.5px;margin:6px 0 0" title="المراحل هي حالات الطلب الموجودة في النظام، وكل طلب محسوب مرة واحدة في حالته دلوقتي. «متأخر»: قيد الشحن أكتر من 3 أيام من يوم الإرسال لشركة الشحن أو الإسناد للمندوب (ولو مش متسجل: أكتر من 5 أيام من يوم الطلب)، جديد أكتر من يوم، متأكد أو جاهز للشحن أكتر من يومين من يوم الطلب — لأن النظام مش بيسجل وقت دخول المراحل دي. الطلبات الحقيقية بتعريف Torath CO: من غير الاستبدال والاسترجاع، والمكرر (نفس العميل ونفس المنتجات خلال 72 ساعة) طلب واحد بتاريخ أوله وقيمته وأحسن حالة فيه. النسبة = نصيب المرحلة من قيمة الطلبات الحقيقية. كروت «الطلبات والتسليمات» فوق بتعدّ الأحداث بيوم حدوثها، ودي بتعدّ طلبات الفترة بحالتها النهارده. اضغط على أي مرحلة تشوف طلباتها.">طلبات الفترة بحالتها النهارده، والطلب في مرحلة واحدة. «جاهز للشحن» فيه طلبات المندوب اللي لسه ماتسندتش (لسه في المخزن). «متأخر» قيد الشحن: من يوم الإرسال لشركة الشحن أو الإسناد للمندوب.</p></section>';
 }
 // 05/12 (المالك): شحنات فيها مشكلة — دلوقتي، مش مرتبطة بالفترة
 function mgProbUI(today) {
