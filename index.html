@@ -683,6 +683,10 @@ function mgModel(D, k, f, e) {
   out.sales = { f: FR[0], e: FR[1], net: net, sup: sup, gap: net === null || sup === null ? null : Math.round((sup - net) * 100) / 100,
     ratio: net && sup !== null ? sup / net : null, prev: pnet, dl: mgDelta_(net, pnet) };
   out.sales.state = out.sales.gap === null ? 'na' : Math.abs(out.sales.gap) < 1 ? 'eq' : out.sales.gap > 0 ? 'over' : 'under';
+  // 16/12 (المالك 14:26): الرصيد السابق = كل المورد − كل المبيعات من أول البيانات (01/11، من غير رصيد افتتاحي) لحد اليوم اللي قبل الفترة — نفس العمودين بالظبط. موجب = توريدات زيادة، سالب = متبقي
+  var pe = mgAdd_(FR[0], -1), first = FR[0] <= MG.START, pn = first ? 0 : mgSum_(fd, MG.START, pe, 5), ps = first ? 0 : mgSum_(fd, MG.START, pe, 6);
+  out.sales.open = pn === null || ps === null ? null : Math.round((ps - pn) * 100) / 100; out.sales.openTo = first ? null : pe;
+  out.sales.bal = out.sales.open === null || out.sales.gap === null ? null : Math.round((out.sales.open + out.sales.gap) * 100) / 100;
   // 2) طلبات الفترة
   out.orders = { n: mgPair_(function (a, b) { return mgSum_(days, a, b, 2); }, [f, e], q), v: mgPair_(function (a, b) { return mgSum_(days, a, b, 3); }, [f, e], q) };
   // 3) تسليمات شركة الشحن (العدد متاح؛ القيمة لوحدها مش موجودة في البيانات → null)
@@ -922,6 +926,10 @@ function mgRcTable(L) {
   return '<div class="tw mgt"><table class="t"><thead><tr><th scope="col" class="pin">رقم الطلب</th><th scope="col">العميل</th><th scope="col">رقم العميل</th><th scope="col" class="st">العنوان</th><th scope="col">النوع</th><th scope="col">من خلال</th><th scope="col" class="st">الملخص</th><th scope="col" class="e">القيمة</th><th scope="col" class="st">السبب</th></tr></thead><tbody>'
     + L.map(function (o) { return '<tr><td class="b pin"><span class="num">' + esc(o.id) + '</span><div class="sub" style="font-size:12px">' + dlab(o.d) + '</div></td><td>' + esc(o.nm || '—') + '</td><td><span class="num">' + esc(o.ph || '—') + '</span></td><td class="st">' + esc(o.ad || '—') + '</td><td><span class="pill ' + (o.t === 'مرتجع' ? 'wn' : 'bad') + '"><span class="dm"></span>' + esc(o.t) + '</span></td><td>' + (BY[o.by] || '—') + '</td><td class="st">' + esc(o.p || '—') + '</td><td class="e b">' + n(o.v) + '</td><td class="st">' + esc(o.why || '—') + '</td></tr>'; }).join('') + '</tbody></table></div>';
 }
+// 16/12 (المالك 14:26): رصيد التوريد — موجب = توريدات زيادة، سالب = متبقي (نفس ألوان «الزيادة/المتبقي» في الكارت)
+function mgBal_(l, v) { if (v === null || v === undefined) return '<div><span class="sub">' + l + '</span><b>' + mgV(null) + '</b></div>';
+  var z = Math.abs(v) < 1, c = z || v > 0 ? 'var(--teal)' : 'var(--red)';
+  return '<div><span class="sub">' + l + '</span><b style="color:' + c + '">' + (z ? '0' : n(Math.abs(v))) + '</b><span class="sub">' + (z ? 'متسوّي' : v > 0 ? 'توريدات زيادة' : 'متبقي') + '</span></div>'; }
 function mgPage() {
   if (!mgMos.d) { mgMos.d = 1; mgMos(); }
   var g = mgRange(), f = g[0], e = g[1], X = mgModel(D, MGP, f, e), S = X.sales, Y = mgMore(D, MGM, MGP, f, e, X, iso(new Date()));
@@ -933,7 +941,8 @@ function mgPage() {
   var col = S.state === 'over' ? 'var(--teal)' : S.state === 'under' ? 'var(--red)' : S.state === 'eq' ? 'var(--teal)' : 'var(--grey)';
   var pill = S.state === 'over' ? '<span class="pill ok"><span class="dm"></span>زيادة ' + n(S.gap) + ' ج</span>' : S.state === 'under' ? '<span class="pill bad"><span class="dm"></span>متبقي ' + n(-S.gap) + ' ج</span>' : S.state === 'eq' ? '<span class="pill ok"><span class="dm"></span>تم التوريد بالكامل</span>' : '<span class="pill"><span class="dm"></span>مش متاح</span>';
   h += '<section class="pn mgk mgh" data-go="fin" role="button" tabindex="0" aria-label="إجمالي المبيعات — افتح التفاصيل"><div class="sh" style="align-items:flex-start"><div><h2 style="font-family:var(--fs);font-size:15px;color:var(--muted)">إجمالي المبيعات</h2><p class="big">' + mgV(S.net, '') + ' <small>ج.م</small></p>' + mgD(S, true, 'نفس الأيام الشهر اللي فات') + '<p class="pgs" style="font-size:12.5px;margin:2px 0 0">' + rlab(S.f, S.e) + '</p></div>' + pill + '</div>'
-    + '<div class="mgr"><div><span class="sub">المبلغ المورد</span><b>' + mgV(S.sup, '') + '</b></div><div><span class="sub">' + (S.state === 'over' ? 'الزيادة' : 'المتبقي') + '</span><b style="color:' + col + '">' + (S.gap === null ? mgV(null) : S.state === 'eq' ? 'تم التوريد بالكامل' : n(Math.abs(S.gap))) + '</b></div><div><span class="sub">نسبة التوريد</span><b>' + (S.ratio === null ? mgV(null) : pc(S.ratio)) + '</b></div></div>'
+    + '<div class="mgr"><div><span class="sub">المبلغ المورد</span><b>' + mgV(S.sup, '') + '</b></div><div><span class="sub">' + (S.state === 'over' ? 'الزيادة في الفترة' : 'المتبقي في الفترة') + '</span><b style="color:' + col + '">' + (S.gap === null ? mgV(null) : S.state === 'eq' ? 'تم التوريد بالكامل' : n(Math.abs(S.gap))) + '</b></div><div><span class="sub">نسبة التوريد</span><b>' + (S.ratio === null ? mgV(null) : pc(S.ratio)) + '</b></div>'
+    + mgBal_('الرصيد السابق' + (S.openTo ? ' لحد ' + Number(S.openTo.slice(8)) + '/' + Number(S.openTo.slice(5, 7)) : ''), S.open) + mgBal_('الرصيد الحالي', S.bal) + '</div>'
     + pbar(S.ratio === null ? 0 : Math.min(S.ratio, 1), col, 'نسبة التوريد') + '</section>';
   // 2) الطلبات والتسليمات والمرتجع والملغي
   var O = X.orders, V = X.deliv, R = X.ret, C = X.can, N = X.supNext, P = X.ship;
