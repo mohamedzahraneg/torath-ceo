@@ -18,7 +18,7 @@
     '.cx-stale{border:1px solid var(--red);background:var(--red-soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px}',
     '.cx-sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cx-sel{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.cx-sel select,.cx-sel input{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}.cx-sel input{color-scheme:light dark}.cx-per{margin:-2px 0 12px;line-height:1.7}.cx-g3.cx-g4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1100px){.cx-g3.cx-g4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.cx-g3.cx-g4{grid-template-columns:1fr}}.cx-rec{border:1px solid var(--line);border-inline-start:4px solid var(--red);border-radius:10px;padding:10px 12px;margin:8px 0;display:grid;gap:4px;line-height:1.7}.cx-rec.g{border-inline-start-color:var(--teal)}.cx-rh{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}',
     '.cx-ks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:10px 0}.cx-ks4{grid-template-columns:repeat(4,minmax(0,1fr))}',
-    '.cx-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:3px solid var(--line)}.cx-k .l{font-size:12.5px;color:var(--muted)}.cx-k .v{font-size:24px;font-weight:700;margin:2px 0}.cx-k .n{font-size:11.5px;color:var(--muted)}',
+    '.cx-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:3px solid var(--line)}.cx-k .l{font-size:12.5px;color:var(--muted)}.cx-k .v{font-size:24px;font-weight:700;margin:2px 0}.cx-k .n{font-size:11.5px;color:var(--muted)}.cx-k .vv{font-size:13.5px;font-weight:600;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.cx-k.gold{border-top-color:var(--gold)}.cx-k.pr{border-top-color:var(--cx-open)}.cx-k.teal{border-top-color:var(--teal)}.cx-k.teal .v{color:var(--teal)}.cx-k.red{border-top-color:var(--red)}.cx-k.red .v{color:var(--red)}.cx-k.amb{border-top-color:var(--cx-ret)}.cx-k.amb .v{color:var(--cx-ret)}',
     '.cx-h{font-size:16px;margin:18px 0 8px}.cx-h small{font-weight:400;color:var(--muted);font-size:12px;margin-inline-start:8px}',
     '.cx-tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}',
@@ -46,20 +46,22 @@
   var num = function (v) { return v == null || !isFinite(v) ? null : Number(v); };
   var f0 = function (v) { return v == null ? '<span class="cx-na">غير متاح</span>' : '<span class="num">' + Math.round(v).toLocaleString('en-US') + '</span>'; };
   var pc = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : null; };
+  var VK = ['vr', 'vc', 'vd', 'vx', 'vt', 'vo']; // 16/12: قيمة الطلبات حقيقي/مؤكد/مسلّم/ملغي/مرتجع/مفتوح
   var div = function (a, b) { return a == null || !b ? null : a / b; };
   var perL = function (k) { if (k === 'cu') return 'فترة مخصصة ' + (S.cf || '') + ' → ' + (S.ct || ''); var p = PER.filter(function (x) { return x[0] === k; })[0]; return p ? p[1] : k; };
   // ===== الفترة المخصصة (14/12 PKG_PERIODS): جمع الأيام الحقيقية من البنّاء — كل يوم محسوب مرة واحدة، الصرف من صفوف Meta اليومية، والطلبات بتاريخ إنشائها
   var DCOL = ['d', 'sp', 'ss', 'reg', 'conf', 'dl', 'cx', 'ret', 'op', 'av', 'co', 'inf', 'mp'];
-  var DAYS = function () { var d = CMPV.data && CMPV.data.meta && CMPV.data.meta.days; return d && d.from && d.to && Array.isArray(d.cols) && d.cols.join() === DCOL.join() ? d : null; };
+  var DAYS = function () { var d = CMPV.data && CMPV.data.meta && CMPV.data.meta.days; return d && d.from && d.to && Array.isArray(d.cols) && d.cols.slice(0, DCOL.length).join() === DCOL.join() ? d : null; }; // 16/12: أعمدة القيمة vr..vo متضافة في الآخر — الأعمدة القديمة زي ما هي
   var cuBad = function () { var d = DAYS(); if (!d) return 'بيانات الأيام لسه مش متاحة في اللقطة الحالية (البنّاء الجديد لسه ماتنشرش)'; if (!S.cf || !S.ct) return 'اختار تاريخ البداية والنهاية';
     if (S.cf > S.ct) return 'تاريخ البداية بعد تاريخ النهاية'; if (S.cf < d.from) return 'أقدم يوم متاح ' + d.from + ' — قبله مفيش بيانات متسجلة'; if (S.ct > d.to) return 'آخر يوم متاح ' + d.to + ' (تاريخ اللقطة)'; return ''; };
   var CU = { k: '', m: typeof WeakMap === 'function' ? new WeakMap() : null };
   function sumDays(x) { var rows = x && x.days; if (!Array.isArray(rows) || cuBad()) return null; var key = S.cf + '|' + S.ct;
     if (CU.k !== key) { CU.k = key; CU.m = typeof WeakMap === 'function' ? new WeakMap() : null; } if (CU.m && CU.m.has(x)) return CU.m.get(x);
-    var o = { sp: 0, ss: 'no_rows', reg: 0, conf: 0, dl: 0, cx: 0, ret: 0, op: 0, av: 0, co: 0, inf: 0, mp: 0 }, avNa = false, any = false;
+    var o = { sp: 0, ss: 'no_rows', reg: 0, conf: 0, dl: 0, cx: 0, ret: 0, op: 0, av: 0, co: 0, inf: 0, mp: 0, vr: 0, vc: 0, vd: 0, vx: 0, vt: 0, vo: 0 }, avNa = false, vNa = false, any = false;
     rows.forEach(function (r) { if (r[0] < S.cf || r[0] > S.ct) return; any = true; if (r[2] === 1 && r[1] != null) { o.sp += r[1]; o.ss = 'reported'; }
-      o.reg += r[3] || 0; o.conf += r[4] || 0; o.dl += r[5] || 0; o.cx += r[6] || 0; o.ret += r[7] || 0; o.op += r[8] || 0; if (r[9] == null) avNa = true; else { o.av += r[9]; o.co += r[10] || 0; o.inf += r[11] || 0; } o.mp += r[12] || 0; });
-    if (o.ss !== 'reported') o.sp = null; else o.sp = Math.round(o.sp); if (avNa) { o.av = null; o.co = null; o.inf = null; } var res = any ? o : null; if (CU.m) CU.m.set(x, res); return res; }
+      o.reg += r[3] || 0; o.conf += r[4] || 0; o.dl += r[5] || 0; o.cx += r[6] || 0; o.ret += r[7] || 0; o.op += r[8] || 0; if (r[9] == null) avNa = true; else { o.av += r[9]; o.co += r[10] || 0; o.inf += r[11] || 0; } o.mp += r[12] || 0;
+      if (r[13] == null) vNa = true; else VK.forEach(function (k, i) { o[k] += r[13 + i] || 0; }); }); // 16/12: قيمة الطلبات (أعمدة vr..vo)
+    if (o.ss !== 'reported') o.sp = null; else o.sp = Math.round(o.sp); if (avNa) { o.av = null; o.co = null; o.inf = null; } if (vNa) VK.forEach(function (k) { o[k] = null; }); var res = any ? o : null; if (CU.m) CU.m.set(x, res); return res; }
   function perInfo() { // نطاق الفترة بالتاريخ + هل النهارده جواها + أقدم تاريخ مكتمل + تحذير الحالة
     var M = CMPV.data && CMPV.data.meta || {}, d = DAYS(), w = S.per === 'cu' ? { from: S.cf, to: S.ct } : M.win && M.win[S.per], today = M.today, bad = S.per === 'cu' ? cuBad() : (NEED_DAYS[S.per] && !(M.win && M.win[S.per]) ? 'الفترة دي محتاجة البنّاء الجديد — لسه مش في اللقطة الحالية' : '');
     var t = bad ? '<b class="cx-b">⚠ ' + esc(bad) + '</b>' : w && w.from ? 'من <b class="num">' + esc(w.from) + '</b> إلى <b class="num">' + esc(w.to) + '</b> (بتوقيت القاهرة)' + (w.to === today ? ' • <b>بتشمل النهارده</b> وهو لسه مكتملش' : ' • مابتشملش النهارده') : '';
@@ -69,7 +71,7 @@
     var w = per === 'cu' ? sumDays(x) : x && (x[per] || (x.w && x.w[per])) || null; if (!w) return null;
     var sp = w.ss === 'reported' || w.sp != null ? num(w.sp) : null, reg = w.reg || 0, conf = w.conf || 0, dl = w.dl || 0, cx = w.cx || 0, ret = w.ret || 0, op = w.op || 0;
     var proven = w.av != null ? (w.av || 0) + (w.co || 0) : null;
-    return { sp: sp, ss: w.ss, reg: reg, conf: conf, dl: dl, cx: cx, ret: ret, op: op, av: w.av, co: w.co, inf: w.inf,
+    return { sp: sp, ss: w.ss, reg: reg, conf: conf, dl: dl, cx: cx, ret: ret, op: op, av: w.av, co: w.co, inf: w.inf, vr: w.vr, vc: w.vc, vd: w.vd, vx: w.vx, vt: w.vt, vo: w.vo,
       cReg: div(sp, reg), cConf: div(sp, conf), cProv: proven ? div(sp, proven) : null, proven: proven, cNc: div(sp, reg - cx), cDl: div(sp, dl), prov: op > 0, // تكلفة المسلّم مبدئية طول ما فيه مفتوح
       provenPct: proven == null ? null : pc(proven, conf), cxr: pc(cx + ret, reg) };
   }
@@ -96,8 +98,9 @@
     var pool = C.filter(function (c) { return (S.mk === 'all' || c.mk === S.mk) && (S.prod === 'all' || c.prod === S.prod) && (S.run === 'all' || c.st === S.run); })
       .map(function (c) { return { c: c, w: W(c, S.per), p: W(c, 'p7'), d7: W(c, 'd7') }; })
       .filter(function (r) { return r.w && (r.w.sp || r.w.reg) || (S.run !== 'all' && r.c.st === S.run && r.c.st === 'ACTIVE'); });
-    var T = { sp: 0, spNa: 0, reg: 0, conf: 0, dl: 0, cx: 0, ret: 0, op: 0, av: 0, co: 0, inf: 0 };
-    pool.forEach(function (r) { var w = r.w; if (!w) return; if (w.sp == null) T.spNa++; else T.sp += w.sp; ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].forEach(function (k) { T[k] += w[k]; }); T.av += w.av || 0; T.co += w.co || 0; T.inf += w.inf || 0; });
+    var T = { sp: 0, spNa: 0, reg: 0, conf: 0, dl: 0, cx: 0, ret: 0, op: 0, av: 0, co: 0, inf: 0, vr: 0, vc: 0, vd: 0, vx: 0, vt: 0, vo: 0, vNa: 0 };
+    pool.forEach(function (r) { var w = r.w; if (!w) return; if (w.sp == null) T.spNa++; else T.sp += w.sp; ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].forEach(function (k) { T[k] += w[k]; }); T.av += w.av || 0; T.co += w.co || 0; T.inf += w.inf || 0; if (w.vr == null) T.vNa++; else VK.forEach(function (k) { T[k] += w[k] || 0; }); });
+    if (T.vNa) VK.forEach(function (k) { T[k] = null; }); // أي حملة من غير قيمة = القيم «غير متاحة» (مش رقم ناقص)
     var elig = pool.filter(function (r) { return r.w && r.w.conf >= MIN_CONF && r.w.sp != null; });
     var med = { cReg: median(elig.map(function (r) { return r.w.cReg; })), cConf: median(elig.map(function (r) { return r.w.cConf; })), cNc: median(elig.map(function (r) { return r.w.cNc; })), cDl: median(elig.map(function (r) { return r.w.cDl; })), cxr: median(elig.map(function (r) { return r.w.cxr; })) };
     var accSt = function (a) { return a.spendState || (a.spendSync ? 'ok' : 'unknown'); }; // 15/12: الحالة الفعلية من البنّاء (مفيش صرف ≠ فشل مزامنة ≠ مش متاح)
@@ -211,11 +214,13 @@
     return h + '</tbody></table></div>';
   }
   function kpis(m) {
-    var T = m.T, k = function (l, v, n, cls) { return '<div class="cx-k ' + (cls || '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="n">' + (n || '') + '</div></div>'; };
-    var p = function (n) { return T.reg ? '<span class="num">' + pc(n, T.reg) + '%</span> من الطلبات' : ''; };
+    var T = m.T, k = function (l, v, n, cls, vv) { return '<div class="cx-k ' + (cls || '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + (vv == null ? '' : '<div class="vv">' + vv + '</div>') + '<div class="n">' + (n || '') + '</div></div>'; };
+    // 16/12 (المالك 13:04): تحت العدد قيمة الطلبات، والنسبة = قيمة الحالة ÷ قيمة الطلبات الحقيقية (بدل نسبة العدد)
+    var vv = function (x) { return x == null ? '<span class="cx-na">القيمة غير متاحة</span>' : '<bdi dir="ltr">' + f0(x) + ' EGP</bdi>'; };
+    var p = function (x) { return x == null || !T.vr ? '' : '<span class="num">' + pc(x, T.vr) + '%</span> من قيمة الطلبات'; };
     return '<div class="cx-ks">' + k('الصرف الإعلاني', f0(T.sp), m.accMiss.length ? 'حد أدنى — ' + m.accMiss.length + ' حساب صرفه مش مؤكد' : 'جنيه', 'gold')
-      + k('الطلبات الحقيقية', f0(T.reg), 'من الإسناد، مش من Meta', 'pr') + k('المؤكدة', f0(T.conf), p(T.conf) + ' (مؤشر لوحده)', 'pr')
-      + k('المسلّمة', f0(T.dl), p(T.dl), 'teal') + k('الملغاة', f0(T.cx), p(T.cx), 'red') + k('المرتجعة', f0(T.ret), p(T.ret), 'amb') + k('لسه مفتوحة', f0(T.op), p(T.op), 'pr') + '</div>'
+      + k('الطلبات الحقيقية', f0(T.reg), p(T.vr), 'pr', vv(T.vr)) + k('المؤكدة', f0(T.conf), p(T.vc), 'pr', vv(T.vc))
+      + k('المسلّمة', f0(T.dl), p(T.vd), 'teal', vv(T.vd)) + k('الملغاة', f0(T.cx), p(T.vx), 'red', vv(T.vx)) + k('المرتجعة', f0(T.ret), p(T.vt), 'amb', vv(T.vt)) + k('لسه مفتوحة', f0(T.op), p(T.vo), 'pr', vv(T.vo)) + '</div>'
       + '<div class="cx-ks cx-ks4">' + k('تكلفة الطلب الحقيقي', f0(div(T.sp, T.reg)), 'الصرف ÷ الطلبات') + k('تكلفة الطلب المؤكد', f0(div(T.sp, T.conf)), 'الصرف ÷ المؤكد')
       + k('تكلفة الطلب غير الملغي', f0(div(T.sp, T.reg - T.cx)), 'الصرف ÷ (الطلبات − الملغي)') + k('تكلفة الطلب المسلّم', f0(div(T.sp, T.dl)), T.op ? 'مبدئي — ' + T.op + ' طلب مفتوح' : 'الصرف ÷ المسلّم') + '</div>'
       + '<p class="cx-note">نطاق التكاليف فوق: صرف كل الحملات المعروضة ÷ طلباتها المربوطة بحملة (شامل المستنتج من اسم الإعلان). <b>تكلفة المؤكد المثبت على مستوى الحملات: ' + f0(div(T.sp, T.av + T.co)) + '</b> = الصرف ÷ ' + (T.av + T.co) + ' مؤكد مثبت (رقم إعلان مطابق ' + T.av + ' + الحملة من الـUTM ' + T.co + ') — حد أقصى لأن فيه طلبات صحيحة مش مثبتة.</p>';
@@ -307,12 +312,14 @@
       + '<p class="cx-note">الشريط: <i class="cx-dot" style="background:var(--teal)"></i> مسلّم <i class="cx-dot" style="background:var(--cx-open)"></i> مفتوح <i class="cx-dot" style="background:var(--red)"></i> ملغي <i class="cx-dot" style="background:var(--cx-ret)"></i> مرتجع • حدث التحسين من Meta مباشرة، مش من اسم المجموعة</p>'
       + recon(m) + summary(m) + agents(RAW) + '</section>';
   }
+  var KV = [['الطلبات الحقيقية', 'reg', 'vr'], ['المؤكدة', 'conf', 'vc'], ['المسلّمة', 'dl', 'vd'], ['الملغاة', 'cx', 'vx'], ['المرتجعة', 'ret', 'vt'], ['لسه مفتوحة', 'op', 'vo']];
   function xls() { // جدول الحملات بالفترة والفلاتر المختارة — من غير أي بيانات عملاء
     var m = model(CMPV.data), H = ['المسوق', 'الحملة', 'المنتج', 'الحالة', 'حدث التحسين', 'الميزانية اليومية', 'الصرف', 'طلبات', 'مؤكد', 'مسلّم', 'ملغي', 'مرتجع', 'مفتوح', 'تكلفة الحقيقي', 'تكلفة المؤكد', 'تكلفة غير الملغي', 'تكلفة المسلّم', 'الإسناد المثبت %', 'الثقة'];
     var R = m.pool.map(function (r) { var w = r.w || {}, c = r.c, n = function (v) { return v == null ? 'غير متاح' : Math.round(v); };
       return [c.mk, c.n, c.prod || '', c.st, evL(c.optEv), c.bud && c.bud.d || '', n(w.sp), w.reg, w.conf, w.dl, w.cx, w.ret, w.op, n(w.cReg), n(w.cConf), n(w.cNc), n(w.cDl), w.provenPct == null ? '' : w.provenPct, conf_(c, w)[0]]; });
     var t = '<html><head><meta charset="utf-8"></head><body><table border="1"><tr><td colspan="19">التقرير التنفيذي للحملات — ' + esc(perL(S.per)) + ' • المسوق: ' + esc(S.mk === 'all' ? 'الكل' : S.mk) + ' • الحالة: ' + esc(S.run) + ' • المنتج: ' + esc(S.prod) + '</td></tr><tr>' + H.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr>'
-      + R.map(function (r) { return '<tr>' + r.map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></body></html>';
+      + R.map(function (r) { return '<tr>' + r.map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'
+      + '<br><table border="1"><tr><th>الكارت</th><th>عدد الطلبات</th><th>القيمة (EGP)</th><th>% من قيمة الطلبات الحقيقية</th></tr>' + KV.map(function (x) { var T = m.T, v = T[x[2]]; return '<tr><td>' + esc(x[0]) + '</td><td>' + T[x[1]] + '</td><td>' + (v == null ? 'غير متاح' : Math.round(v)) + '</td><td>' + (v == null || !T.vr ? '' : pc(v, T.vr) + '%') + '</td></tr>'; }).join('') + '</table></body></html>'; // 16/12: قيم الكروت بنفس الفترة والفلاتر
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'application/vnd.ms-excel' })); a.download = 'التقرير_التنفيذي_للحملات_' + S.per + '.xls'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   // تحديث جوه التبويب من غير إعادة تحميل الصفحة: مفيش تفريغ للبيانات، الفلاتر والمفتوح ومكان القراءة زي ما هم، ومفيش إعادة رسم لو اللقطة نفسها
