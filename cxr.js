@@ -67,6 +67,11 @@
     var t = bad ? '<b class="cx-b">⚠ ' + esc(bad) + '</b>' : w && w.from ? 'من <b class="num">' + esc(w.from) + '</b> إلى <b class="num">' + esc(w.to) + '</b> (بتوقيت القاهرة)' + (w.to === today ? ' • <b>بتشمل النهارده</b> وهو لسه مكتملش' : ' • مابتشملش النهارده') : '';
     return '<div class="cx-sub cx-per">' + t + ' • أقدم يوم متاح ' + esc(d ? d.from : (M.from || '—')) + ' • الطلبات بحالتها الحالية دلوقتي (مش حالتها التاريخية في آخر الفترة)</div>'; }
 
+  // 17/12 (المالك 00:19): الطلب الحقيقي بتعريف Torath CO — التصحيح محسوب مرة واحدة في بناء الحملات (meta.dedupe) والتقرير بيعرض بس
+  function DD() { var d = CMPV.data && CMPV.data.meta && CMPV.data.meta.dedupe; return d && d.ok ? d : null; }
+  function ddU(cid) { var d = DD(), M = CMPV.data && CMPV.data.meta || {}, w = S.per === 'cu' ? { from: S.cf, to: S.ct } : M.win && M.win[S.per]; if (!d || !w || !w.from) return [];
+    return (d.U || []).filter(function (u) { return u.d >= w.from && u.d <= w.to && (S.mk === 'all' || !u.mks || u.mks.indexOf(S.mk) >= 0) && (!cid || (u.t === 'a' && (u.cids || []).indexOf(cid) >= 0)); }); }
+  function ddRange(sp, reg, n, why) { return n && sp != null ? '<div class="cx-sub" title="' + esc(why) + '">ممكن لحد +' + n + ' طلب ← <span class="num">' + Math.round(sp / (reg + n)).toLocaleString('en-US') + '</span> (غير مؤكد)</div>' : ''; }
   function W(x, per) { // مؤشرات نافذة واحدة بنفس تعريفات المالك
     var w = per === 'cu' ? sumDays(x) : x && (x[per] || (x.w && x.w[per])) || null; if (!w) return null;
     var sp = w.ss === 'reported' || w.sp != null ? num(w.sp) : null, reg = w.reg || 0, conf = w.conf || 0, dl = w.dl || 0, cx = w.cx || 0, ret = w.ret || 0, op = w.op || 0;
@@ -111,7 +116,7 @@
 
   // ===== مطابقة الطلبات الفريدة (14/12 08:01): من «إسناد الطلبات» نفسه (trackq) — نفس اللقطة ونفس الفترة، من غير جمع فئات متداخلة
   var TQ = { mtd: 'mtd', d7: '7d' };
-  function tq() { var t = RAW && RAW.trackq, k = TQ[S.per]; return t && t.windows && k ? t.windows[k] : null; }
+  function tq() { var t = (DD() && CMPV.data.meta.tq) || (RAW && RAW.trackq), k = TQ[S.per]; return t && t.windows && k ? t.windows[k] : null; }
   function recon(m) {
     var w = tq(); if (!w) return '<h3 class="cx-h">مطابقة الطلبات <small>متاحة لـ«آخر 7 أيام» و«الشهر الحالي» بس — مصدر الإسناد (إسناد الطلبات) بيطلع النافذتين دول بس، ومش هنركّبها من أرقام متداخلة</small></h3>';
     var t = w.tiers || {}, ad = (t.verified || 0) + (t.probable || 0) + (t.campaign || 0) + (t.marketer || 0) + (t.unknownAd || 0), camp = (t.verified || 0) + (t.probable || 0) + (t.campaign || 0);
@@ -193,7 +198,7 @@
   function rowCells(x, w, med, kind) {
     var cf = kind === 'c' ? conf_(x, w) : null;
     return '<td class="a">' + (w ? f0(w.sp) : '<span class="cx-na">—</span>') + '</td>' + ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].map(function (k) { return '<td class="a num">' + (w ? w[k] : '—') + '</td>'; }).join('')
-      + '<td>' + bar(w) + '</td>' + ['cReg', 'cConf', 'cNc', 'cDl'].map(function (k) { return '<td class="a">' + (w ? cost(w[k], w, k, med) : '—') + '</td>'; }).join('')
+      + '<td>' + bar(w) + '</td>' + ['cReg', 'cConf', 'cNc', 'cDl'].map(function (k) { return '<td class="a">' + (w ? cost(w[k], w, k, med) : '—') + (k === 'cReg' && kind === 'c' && w ? ddRange(w.sp, w.reg, ddU(x.id).length, 'طلبات مكررة لنفس المسوق على أكتر من حملة — اتحسبت للمسوق مرة واحدة ومش متنسبة لأي حملة (من غير توزيع تقديري)') : '') + '</td>'; }).join('')
       + '<td class="a">' + (kind === 'c' ? (w && w.cProv != null ? '<span class="num" title="الصرف ÷ المؤكد المثبت على مستوى الحملة (رقم إعلان مطابق + الحملة من الـUTM)">' + Math.round(w.cProv).toLocaleString('en-US') + '</span>' : '<span class="cx-na" title="مفيش مؤكد مثبت">—</span>') : '') + '</td>'
       + '<td class="a">' + (kind === 'c' ? (w && w.provenPct != null ? '<span class="num">' + w.provenPct + '%</span>' : '<span class="cx-na">—</span>') : '<span class="cx-sub">—</span>') + '</td>'
       + '<td>' + (cf ? '<span class="cx-cf cx-cf-' + (cf[0] === 'عالية' ? 'h' : cf[0] === 'متوسطة' ? 'm' : 'l') + '" title="' + esc(cf[1]) + '">' + cf[0] + '</span>' : '') + '</td>';
@@ -221,7 +226,7 @@
     return '<div class="cx-ks">' + k('الصرف الإعلاني', f0(T.sp), m.accMiss.length ? 'حد أدنى — ' + m.accMiss.length + ' حساب صرفه مش مؤكد' : 'جنيه', 'gold')
       + k('الطلبات الحقيقية', f0(T.reg), p(T.vr), 'pr', vv(T.vr)) + k('المؤكدة', f0(T.conf), p(T.vc), 'pr', vv(T.vc))
       + k('المسلّمة', f0(T.dl), p(T.vd), 'teal', vv(T.vd)) + k('الملغاة', f0(T.cx), p(T.vx), 'red', vv(T.vx)) + k('المرتجعة', f0(T.ret), p(T.vt), 'amb', vv(T.vt)) + k('لسه مفتوحة', f0(T.op), p(T.vo), 'pr', vv(T.vo)) + '</div>'
-      + '<div class="cx-ks cx-ks4">' + k('تكلفة الطلب الحقيقي', f0(div(T.sp, T.reg)), 'الصرف ÷ الطلبات') + k('تكلفة الطلب المؤكد', f0(div(T.sp, T.conf)), 'الصرف ÷ المؤكد')
+      + '<div class="cx-ks cx-ks4">' + k('تكلفة الطلب الحقيقي', f0(div(T.sp, T.reg)), 'الصرف ÷ الطلبات' + (function () { if (S.mk === 'all') return ''; var n = ddU().filter(function (u) { return u.t === 'b'; }).length; return n && T.sp != null ? ' • ممكن لحد +' + n + ' طلب بين مسوقين ← ' + Math.round(T.sp / (T.reg + n)).toLocaleString('en-US') + ' (غير مؤكد)' : ''; })()) + k('تكلفة الطلب المؤكد', f0(div(T.sp, T.conf)), 'الصرف ÷ المؤكد')
       + k('تكلفة الطلب غير الملغي', f0(div(T.sp, T.reg - T.cx)), 'الصرف ÷ (الطلبات − الملغي)') + k('تكلفة الطلب المسلّم', f0(div(T.sp, T.dl)), T.op ? 'مبدئي — ' + T.op + ' طلب مفتوح' : 'الصرف ÷ المسلّم') + '</div>'
       + '<p class="cx-note">نطاق التكاليف فوق: صرف كل الحملات المعروضة ÷ طلباتها المربوطة بحملة (شامل المستنتج من اسم الإعلان). <b>تكلفة المؤكد المثبت على مستوى الحملات: ' + f0(div(T.sp, T.av + T.co)) + '</b> = الصرف ÷ ' + (T.av + T.co) + ' مؤكد مثبت (رقم إعلان مطابق ' + T.av + ' + الحملة من الـUTM ' + T.co + ') — حد أقصى لأن فيه طلبات صحيحة مش مثبتة.</p>';
   }
@@ -246,6 +251,9 @@
       + (spAge != null && spAge > 2 ? '<p class="cx-warn cx-stale" role="alert">⚠ <b>بيانات الصرف من Meta قديمة:</b> آخر مزامنة صرف ناجحة <b class="num">' + t(spAt) + '</b> (من ' + Math.round(spAge) + ' ساعة)، أقدم من بيانات الطلبات. تكلفة الطلب والخلاصة والتوصيات محسوبة على صرف لحد الوقت ده بس — مش حديثة.</p>' : spAt ? '' : '<p class="cx-warn">وقت مزامنة الصرف مش متاح في البيانات — تكلفة الطلب ممكن تكون مبنية على صرف قديم</p>')
       + (m.accMiss.length ? '<p class="cx-warn">الصرف الكلي حد أدنى: ' + m.accMiss.map(function (a) { return esc(a.name) + ' (' + esc(a.mk) + ') — ' + esc(a.spendWhy || a.why || 'حالة المزامنة غير معروفة'); }).join(' • ') + '</p>' : '')
       + (m.accZero.length ? '<p class="cx-note">مفيش صرف الشهر ده (مش نقص بيانات): ' + m.accZero.map(function (a) { return esc(a.name) + ' (' + esc(a.mk) + ')'; }).join(' • ') + ' — المزامنة شغالة وقراية ميتا المستقلة صفر</p>' : '')
+      + (function () { var d = CMPV.data && CMPV.data.meta && CMPV.data.meta.dedupe; if (!d) return ''; if (!d.ok) return '<p class="cx-warn">⚠ الأرقام لسه بتعريف الإسناد القديم (المكرر محسوب أكتر من مرة): ' + esc(d.why || '') + '</p>';
+        var U = ddU(), a = U.filter(function (u) { return u.t === 'a'; }).length, b = U.length - a;
+        return '<p class="cx-note">الطلب الحقيقي بتعريف Torath CO: المكرر (نفس العميل ونفس المنتجات خلال 72 ساعة) طلب واحد بتاريخ وقيمة أول طلب وأحسن حالة • الاستبدال والاسترجاع برّه' + (U.length ? ' • في الفترة: ' + (a ? a + ' مجموعة حملتها مش محسومة (للمسوق بس)' : '') + (a && b ? ' و' : '') + (b ? b + ' مجموعة بين مسوقين (في الإجمالي بس)' : '') + ' — مش متوزعة تقديرياً' : '') + ' • التصحيح: <b class="num">' + esc(d.at || '') + '</b></p>'; })()
       + '<p class="cx-note">طلبات الفترة الأخيرة أغلبها لسه مفتوح، فتكلفة المسلّم «مبدئية» لحد ما تتقفل • الطلبات المنسوبة للمسوق بس (من غير حملة) مش جوه الجدول — موجودة في «ملخص المسوقين» • المؤكد مؤشر لوحده ومش جوه شريط الحالات</p>';
   }
   function summary(m) {
@@ -314,10 +322,10 @@
   }
   var KV = [['الطلبات الحقيقية', 'reg', 'vr'], ['المؤكدة', 'conf', 'vc'], ['المسلّمة', 'dl', 'vd'], ['الملغاة', 'cx', 'vx'], ['المرتجعة', 'ret', 'vt'], ['لسه مفتوحة', 'op', 'vo']];
   function xls() { // جدول الحملات بالفترة والفلاتر المختارة — من غير أي بيانات عملاء
-    var m = model(CMPV.data), H = ['المسوق', 'الحملة', 'المنتج', 'الحالة', 'حدث التحسين', 'الميزانية اليومية', 'الصرف', 'طلبات', 'مؤكد', 'مسلّم', 'ملغي', 'مرتجع', 'مفتوح', 'تكلفة الحقيقي', 'تكلفة المؤكد', 'تكلفة غير الملغي', 'تكلفة المسلّم', 'الإسناد المثبت %', 'الثقة'];
+    var m = model(CMPV.data), H = ['المسوق', 'الحملة', 'المنتج', 'الحالة', 'حدث التحسين', 'الميزانية اليومية', 'الصرف', 'طلبات', 'مؤكد', 'مسلّم', 'ملغي', 'مرتجع', 'مفتوح', 'تكلفة الحقيقي', 'تكلفة المؤكد', 'تكلفة غير الملغي', 'تكلفة المسلّم', 'الإسناد المثبت %', 'الثقة', 'ممكن لحد (غير مؤكد)'];
     var R = m.pool.map(function (r) { var w = r.w || {}, c = r.c, n = function (v) { return v == null ? 'غير متاح' : Math.round(v); };
-      return [c.mk, c.n, c.prod || '', c.st, evL(c.optEv), c.bud && c.bud.d || '', n(w.sp), w.reg, w.conf, w.dl, w.cx, w.ret, w.op, n(w.cReg), n(w.cConf), n(w.cNc), n(w.cDl), w.provenPct == null ? '' : w.provenPct, conf_(c, w)[0]]; });
-    var t = '<html><head><meta charset="utf-8"></head><body><table border="1"><tr><td colspan="19">التقرير التنفيذي للحملات — ' + esc(perL(S.per)) + ' • المسوق: ' + esc(S.mk === 'all' ? 'الكل' : S.mk) + ' • الحالة: ' + esc(S.run) + ' • المنتج: ' + esc(S.prod) + '</td></tr><tr>' + H.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr>'
+      return [c.mk, c.n, c.prod || '', c.st, evL(c.optEv), c.bud && c.bud.d || '', n(w.sp), w.reg, w.conf, w.dl, w.cx, w.ret, w.op, n(w.cReg), n(w.cConf), n(w.cNc), n(w.cDl), w.provenPct == null ? '' : w.provenPct, conf_(c, w)[0], ddU(c.id).length || '']; });
+    var t = '<html><head><meta charset="utf-8"></head><body><table border="1"><tr><td colspan="20">التقرير التنفيذي للحملات — ' + esc(perL(S.per)) + ' • المسوق: ' + esc(S.mk === 'all' ? 'الكل' : S.mk) + ' • الحالة: ' + esc(S.run) + ' • المنتج: ' + esc(S.prod) + '</td></tr>' + (DD() ? '<tr><td colspan="20">الطلب الحقيقي بتعريف Torath CO (المكرر طلب واحد، والاستبدال والاسترجاع برّه) • «ممكن لحد» = طلبات مكررة متوزعة على أكتر من حملة لنفس المسوق، مش متنسبة لأي حملة — غير مؤكد ومش متوزع تقديرياً • التصحيح ' + esc(DD().at || '') + '</td></tr>' : (CMPV.data.meta.dedupe ? '<tr><td colspan="20">تنبيه: الأرقام بتعريف الإسناد القديم — ' + esc(CMPV.data.meta.dedupe.why || '') + '</td></tr>' : '')) + '<tr>' + H.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr>'
       + R.map(function (r) { return '<tr>' + r.map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'
       + '<br><table border="1"><tr><th>الكارت</th><th>عدد الطلبات</th><th>القيمة (EGP)</th><th>% من قيمة الطلبات الحقيقية</th></tr>' + KV.map(function (x) { var T = m.T, v = T[x[2]]; return '<tr><td>' + esc(x[0]) + '</td><td>' + T[x[1]] + '</td><td>' + (v == null ? 'غير متاح' : Math.round(v)) + '</td><td>' + (v == null || !T.vr ? '' : pc(v, T.vr) + '%') + '</td></tr>'; }).join('') + '</table></body></html>'; // 16/12: قيم الكروت بنفس الفترة والفلاتر
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'application/vnd.ms-excel' })); a.download = 'التقرير_التنفيذي_للحملات_' + S.per + '.xls'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
