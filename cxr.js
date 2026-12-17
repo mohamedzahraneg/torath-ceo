@@ -57,10 +57,10 @@
   var CU = { k: '', m: typeof WeakMap === 'function' ? new WeakMap() : null };
   function sumDays(x) { var rows = x && x.days; if (!Array.isArray(rows) || cuBad()) return null; var key = S.cf + '|' + S.ct;
     if (CU.k !== key) { CU.k = key; CU.m = typeof WeakMap === 'function' ? new WeakMap() : null; } if (CU.m && CU.m.has(x)) return CU.m.get(x);
-    var o = { sp: 0, ss: 'no_rows', reg: 0, conf: 0, dl: 0, cx: 0, ret: 0, op: 0, av: 0, co: 0, inf: 0, mp: 0, vr: 0, vc: 0, vd: 0, vx: 0, vt: 0, vo: 0 }, avNa = false, vNa = false, any = false;
+    var o = { sp: 0, ss: 'no_rows', reg: 0, conf: 0, dl: 0, cx: 0, ret: 0, op: 0, av: 0, co: 0, inf: 0, mp: 0, vr: 0, vc: 0, vd: 0, vx: 0, vt: 0, vo: 0, pr: 0 }, avNa = false, vNa = false, any = false;
     rows.forEach(function (r) { if (r[0] < S.cf || r[0] > S.ct) return; any = true; if (r[2] === 1 && r[1] != null) { o.sp += r[1]; o.ss = 'reported'; }
       o.reg += r[3] || 0; o.conf += r[4] || 0; o.dl += r[5] || 0; o.cx += r[6] || 0; o.ret += r[7] || 0; o.op += r[8] || 0; if (r[9] == null) avNa = true; else { o.av += r[9]; o.co += r[10] || 0; o.inf += r[11] || 0; } o.mp += r[12] || 0;
-      if (r[13] == null) vNa = true; else VK.forEach(function (k, i) { o[k] += r[13 + i] || 0; }); }); // 16/12: قيمة الطلبات (أعمدة vr..vo)
+      if (r[13] == null) vNa = true; else VK.forEach(function (k, i) { o[k] += r[13 + i] || 0; }); o.pr += r[19] || 0; }); // 16/12: قيمة الطلبات (أعمدة vr..vo) • 17/12: pr = المرجّح (عمود 19)
     if (o.ss !== 'reported') o.sp = null; else o.sp = Math.round(o.sp); if (avNa) { o.av = null; o.co = null; o.inf = null; } if (vNa) VK.forEach(function (k) { o[k] = null; }); var res = any ? o : null; if (CU.m) CU.m.set(x, res); return res; }
   function perInfo() { // نطاق الفترة بالتاريخ + هل النهارده جواها + أقدم تاريخ مكتمل + تحذير الحالة
     var M = CMPV.data && CMPV.data.meta || {}, d = DAYS(), w = S.per === 'cu' ? { from: S.cf, to: S.ct } : M.win && M.win[S.per], today = M.today, bad = S.per === 'cu' ? cuBad() : (NEED_DAYS[S.per] && !(M.win && M.win[S.per]) ? 'الفترة دي محتاجة البنّاء الجديد — لسه مش في اللقطة الحالية' : '');
@@ -76,7 +76,7 @@
     var w = per === 'cu' ? sumDays(x) : x && (x[per] || (x.w && x.w[per])) || null; if (!w) return null;
     var sp = w.ss === 'reported' || w.sp != null ? num(w.sp) : null, reg = w.reg || 0, conf = w.conf || 0, dl = w.dl || 0, cx = w.cx || 0, ret = w.ret || 0, op = w.op || 0;
     var proven = w.av != null ? (w.av || 0) + (w.co || 0) : null;
-    return { sp: sp, ss: w.ss, reg: reg, conf: conf, dl: dl, cx: cx, ret: ret, op: op, av: w.av, co: w.co, inf: w.inf, vr: w.vr, vc: w.vc, vd: w.vd, vx: w.vx, vt: w.vt, vo: w.vo,
+    return { sp: sp, ss: w.ss, reg: reg, conf: conf, dl: dl, cx: cx, ret: ret, op: op, av: w.av, co: w.co, inf: w.inf, pr: w.pr || 0, mp: w.mp == null ? null : w.mp, vr: w.vr, vc: w.vc, vd: w.vd, vx: w.vx, vt: w.vt, vo: w.vo,
       cReg: div(sp, reg), cConf: div(sp, conf), cProv: proven ? div(sp, proven) : null, proven: proven, cNc: div(sp, reg - cx), cDl: div(sp, dl), prov: op > 0, // تكلفة المسلّم مبدئية طول ما فيه مفتوح
       provenPct: proven == null ? null : pc(proven, conf), cxr: pc(cx + ret, reg) };
   }
@@ -195,24 +195,34 @@
   function isNew(c) { var t = Date.now() - Date.parse((c.first || c.created || '1970-01-01') + 'T00:00:00+02:00'); return t < 3 * 864e5; }
   function missing(r) { var a = []; if (r.w && r.w.op) a.push(r.w.op + ' طلب مفتوح'); if (r.w && r.w.provenPct != null && r.w.provenPct < 50) a.push('الإسناد المثبت ' + r.w.provenPct + '%'); if (r.c.accOk === false) a.push('الحساب مش متقري'); if (r.w && r.w.sp == null) a.push('الصرف غير متاح'); return a.join(' • ') || '—'; }
 
-  function rowCells(x, w, med, kind) {
-    var cf = kind === 'c' ? conf_(x, w) : null;
-    return '<td class="a">' + (w ? f0(w.sp) : '<span class="cx-na">—</span>') + '</td>' + ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].map(function (k) { return '<td class="a num">' + (w ? w[k] : '—') + '</td>'; }).join('')
-      + '<td>' + bar(w) + '</td>' + ['cReg', 'cConf', 'cNc', 'cDl'].map(function (k) { return '<td class="a">' + (w ? cost(w[k], w, k, med) : '—') + (k === 'cReg' && kind === 'c' && w ? ddRange(w.sp, w.reg, ddU(x.id).length, 'طلبات مكررة لنفس المسوق على أكتر من حملة — اتحسبت للمسوق مرة واحدة ومش متنسبة لأي حملة (من غير توزيع تقديري)') : '') + '</td>'; }).join('')
+  // 17/12 (المالك 06:57): المجموعة والإعلان = المثبت بس في الأرقام والحالات؛ المرجّح سطر منفصل (عمره ما بيتجمع عليه)؛ مشتريات ميتا سطر منفصل تحت الصرف
+  var UNK_T = 'مفيش طلب مثبت ولا مرجّح هنا، بس فيه طلبات منسوبة للمستوى اللي فوق ومش محسومة — الصفر هنا مش دليل إن مفيش نتايج';
+  function metaL(w) { return w && w.mp != null ? '<div class="cx-sub" title="مشتريات مسجلة في Meta (البيكسل) — مش طلبات Torath CO ومش بتتحسب في أي تقييم">ميتا: <span class="num">' + w.mp + '</span> شراء' + (w.mp && w.sp != null ? ' • <span class="num">' + Math.round(w.sp / w.mp).toLocaleString('en-US') + '</span>/شراء' : '') + '</div>' : ''; }
+  function rowCells(x, w, med, kind, unk) {
+    var cf = kind === 'c' ? conf_(x, w) : null, lv = kind !== 'c', blank = lv && unk && w && !w.reg && !w.pr; // صفر مثبت ومرجّح وفيه غير محسوم فوقه = «—» مش 0
+    return '<td class="a">' + (w ? f0(w.sp) : '<span class="cx-na">—</span>') + metaL(w) + '</td>' + ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].map(function (k) { return '<td class="a num">' + (!w ? '—' : blank ? '<span class="cx-na" title="' + UNK_T + '">—</span>' : w[k]) + (k === 'reg' && lv && w && w.pr ? '<div class="cx-sub" title="مرجّح: الإعلان متعرف من اسمه الوحيد في الحملة — مش مثبت ومش متجمع على الرقم اللي فوقه">+<span class="num">' + w.pr + '</span> مرجّح</div>' : '') + '</td>'; }).join('')
+      + '<td>' + bar(w) + '</td>' + ['cReg', 'cConf', 'cNc', 'cDl'].map(function (k) { return '<td class="a">' + (w ? (blank && k === 'cReg' ? '<span class="cx-na" title="' + UNK_T + '">—</span>' : cost(w[k], w, k, med)) : '—') + (k === 'cReg' && kind === 'c' && w ? ddRange(w.sp, w.reg, ddU(x.id).length, 'طلبات مكررة لنفس المسوق على أكتر من حملة — اتحسبت للمسوق مرة واحدة ومش متنسبة لأي حملة (من غير توزيع تقديري)') : '')
+        + (k === 'cReg' && lv && w && w.pr && w.sp != null ? '<div class="cx-sub" title="تقديري: الصرف ÷ (المثبت + المرجّح) — مش بيدخل في تقييم المسوقين ولا المخالفات">بالمرجّح ≈ <span class="num">' + Math.round(w.sp / (w.reg + w.pr)).toLocaleString('en-US') + '</span> (تقديري)</div>' : '') + '</td>'; }).join('')
       + '<td class="a">' + (kind === 'c' ? (w && w.cProv != null ? '<span class="num" title="الصرف ÷ المؤكد المثبت على مستوى الحملة (رقم إعلان مطابق + الحملة من الـUTM)">' + Math.round(w.cProv).toLocaleString('en-US') + '</span>' : '<span class="cx-na" title="مفيش مؤكد مثبت">—</span>') : '') + '</td>'
       + '<td class="a">' + (kind === 'c' ? (w && w.provenPct != null ? '<span class="num">' + w.provenPct + '%</span>' : '<span class="cx-na">—</span>') : '<span class="cx-sub">—</span>') + '</td>'
       + '<td>' + (cf ? '<span class="cx-cf cx-cf-' + (cf[0] === 'عالية' ? 'h' : cf[0] === 'متوسطة' ? 'm' : 'l') + '" title="' + esc(cf[1]) + '">' + cf[0] + '</span>' : '') + '</td>';
   }
+  // غير المحسوم = طلبات المستوى الأعلى − (المثبت + المرجّح) على اللي تحته. من غير أي توزيع؛ الإجمالي = المثبت + المرجّح + غير المحسوم بالظبط
+  function unres(top, subs) { if (!top) return 0; var s = subs.reduce(function (t, w) { return t + (w ? (w.reg || 0) + (w.pr || 0) : 0); }, 0); return Math.max(0, (top.reg || 0) - s); }
+  function unrRow(n, ind, label) { return '<tr class="cx-ad cx-unr"><td></td><td class="' + ind + ' cx-nm"><span class="cx-nmt" title="' + esc(label) + ': طلبات منسوبة للمستوى اللي فوق بس — الرابط مافيهوش رقم إعلان أو اسم الإعلان متكرر، فمش بتتوزع بالتخمين ولا بنسبة الصرف">' + esc(label) + '</span></td><td></td><td></td><td></td><td class="a num">' + n + '</td>' + new Array(14).join('<td></td>') + '</tr>'; }
   function table(m) {
     var key = S.sort, L = m.pool.slice().sort(function (a, b) { var va = a.w ? (key === 'sp' ? a.w.sp : a.w[key]) : null, vb = b.w ? (key === 'sp' ? b.w.sp : b.w[key]) : null;
       var asc = key === 'cReg' || key === 'cDl'; if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1; return asc ? va - vb : vb - va; });
     var h = '<div class="cx-tw"><table class="cx-t"><thead><tr><th>المسوق</th><th>الحملة</th><th>الحالة</th><th class="a">الميزانية</th><th class="a">الصرف</th><th class="a">طلبات</th><th class="a">مؤكد</th><th class="a">مسلّم</th><th class="a">ملغي</th><th class="a">مرتجع</th><th class="a">مفتوح</th><th>توزيع الحالات</th><th class="a">تكلفة<br>الحقيقي</th><th class="a">تكلفة<br>المؤكد</th><th class="a">تكلفة<br>غير الملغي</th><th class="a">تكلفة<br>المسلّم</th><th class="a">تكلفة المؤكد<br>المثبت</th><th class="a">مثبت</th><th>الثقة</th></tr></thead><tbody>';
     L.forEach(function (r) { var c = r.c, op = !!S.open[c.id];
       h += '<tr class="cx-c" data-cx="c:' + esc(c.id) + '"><td class="cx-sub">' + esc(c.mk) + '</td><td class="cx-nm"><span class="cx-tg">' + (op ? '▾' : '▸') + '</span> <bdi class="cx-nmt" title="' + esc(c.n) + '">' + esc(c.n) + '</bdi>' + '<div class="cx-sub cx-nmt" title="' + (c.prod ? esc(c.prod) + ' • ' : '') + 'التحسين: ' + esc(evL(c.optEv)) + '">' + (c.prod ? esc(c.prod) + ' • ' : '') + 'التحسين: ' + esc(evL(c.optEv)) + '</div></td><td>' + stL(c.st) + '</td><td class="a">' + budL(c.bud) + '</td>' + rowCells(c, r.w, m.med, 'c') + '</tr>';
-      if (op) (c.AS || []).forEach(function (a) { var w = W(a, S.per); if (!w || !(w.sp || w.reg)) return; var oa = !!S.openAs[a.id], ev = a.m && a.m.ev;
-        h += '<tr class="cx-as" data-cx="a:' + esc(a.id) + '"><td></td><td class="cx-in cx-nm"><span class="cx-tg">' + (oa ? '▾' : '▸') + '</span> مجموعة: <bdi class="cx-nmt" title="' + esc(a.n) + '">' + esc(a.n) + '</bdi><div class="cx-sub cx-nmt" title="' + esc(ev && ev.src || '') + '">التحسين: ' + esc(ev ? ev.l : 'غير متاح من Meta') + '</div></td><td>' + stL(a.st) + '</td><td class="a">' + budL(a.bud) + '</td>' + rowCells(a, w, m.med, 'a') + '</tr>'; // 17/12: نفس عدد أعمدة الحملة (19) — حدث التحسين تحت الاسم زي الحملة
-        if (oa) (a.ads || []).forEach(function (d) { var wd = W(d, S.per); if (!wd || !(wd.sp || wd.reg)) return;
-          h += '<tr class="cx-ad"><td></td><td class="cx-in2 cx-nm">إعلان: <bdi class="cx-nmt" title="' + esc(d.n) + '">' + esc(d.n) + '</bdi></td><td>' + stL(d.st) + '</td><td></td>' + rowCells(d, wd, m.med, 'd') + '</tr>'; }); }); });
+      var unrC = op ? unres(r.w, (c.AS || []).map(function (a) { return W(a, S.per); })) : 0;
+      if (op) (c.AS || []).forEach(function (a) { var w = W(a, S.per); if (!w || !(w.sp || w.reg || w.pr)) return; var oa = !!S.openAs[a.id], ev = a.m && a.m.ev, unrA = oa ? unres(w, (a.ads || []).map(function (d) { return W(d, S.per); })) : 0;
+        h += '<tr class="cx-as" data-cx="a:' + esc(a.id) + '"><td></td><td class="cx-in cx-nm"><span class="cx-tg">' + (oa ? '▾' : '▸') + '</span> مجموعة: <bdi class="cx-nmt" title="' + esc(a.n) + '">' + esc(a.n) + '</bdi><div class="cx-sub cx-nmt" title="' + esc(ev && ev.src || '') + '">التحسين: ' + esc(ev ? ev.l : 'غير متاح من Meta') + '</div></td><td>' + stL(a.st) + '</td><td class="a">' + budL(a.bud) + '</td>' + rowCells(a, w, m.med, 'a', unrC > 0) + '</tr>'; // 17/12: نفس عدد أعمدة الحملة (19) — حدث التحسين تحت الاسم زي الحملة
+        if (oa) (a.ads || []).forEach(function (d) { var wd = W(d, S.per); if (!wd || !(wd.sp || wd.reg || wd.pr)) return;
+          h += '<tr class="cx-ad"><td></td><td class="cx-in2 cx-nm">إعلان: <bdi class="cx-nmt" title="' + esc(d.n) + '">' + esc(d.n) + '</bdi></td><td>' + stL(d.st) + '</td><td></td>' + rowCells(d, wd, m.med, 'd', unrA > 0 || unrC > 0) + '</tr>'; });
+        if (oa && unrA > 0) h += unrRow(unrA, 'cx-in2', 'غير محسوم على إعلان'); });
+      if (op && unrC > 0) h += unrRow(unrC, 'cx-in', 'غير محسوم على مجموعة'); });
     var T = m.T; h += unRow(m);
     h += '<tr class="cx-tot"><td></td><td>الإجمالي (' + L.length + ' حملة)</td><td></td><td></td><td class="a">' + f0(T.sp) + (T.spNa ? '<div class="cx-sub">+ ' + T.spNa + ' حملة صرفها غير متاح</div>' : '') + '</td>' + ['reg', 'conf', 'dl', 'cx', 'ret', 'op'].map(function (k) { return '<td class="a num">' + T[k] + '</td>'; }).join('') + '<td></td>'
       + [[T.reg], [T.conf], [T.reg - T.cx], [T.dl], [T.av + T.co]].map(function (d) { return '<td class="a">' + f0(div(T.sp, d[0])) + '</td>'; }).join('') + '<td class="a">' + (T.conf ? '<span class="num">' + pc(T.av + T.co, T.conf) + '%</span>' : '—') + '</td><td></td></tr>';
