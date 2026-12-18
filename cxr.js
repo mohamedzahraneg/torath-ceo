@@ -245,7 +245,7 @@
     var prods = {}; (data.C || []).forEach(function (c) { if (c.prod) prods[c.prod] = 1; });
     return '<div class="cx-f noprint"><div>' + PER.map(function (p) { var na = NEED_DAYS[p[0]] && !DAYS(); return na ? chip('', p[0], p[1], false, true, 'بيانات الأيام لسه مش في اللقطة الحالية (البنّاء الجديد لسه ماتنشرش)') : chip('per', p[0], p[1], S.per === p[0]); }).join('')
       + (S.per === 'cu' && DAYS() ? '<label class="cx-sel">من <input type="date" data-cxs="cf" min="' + esc(DAYS().from) + '" max="' + esc(DAYS().to) + '" value="' + esc(S.cf || '') + '"></label><label class="cx-sel">إلى <input type="date" data-cxs="ct" min="' + esc(DAYS().from) + '" max="' + esc(DAYS().to) + '" value="' + esc(S.ct || '') + '"></label>' : '') + '</div>' + perInfo()
-      + '<div>' + [['all', 'جميع المسوقين'], ['كريم', 'كريم'], ['عساف', 'عساف']].map(function (x) { return chip('mk', x[0], x[1], S.mk === x[0]); }).join('') + '<span class="cx-sep"></span>'
+      + '<div>' + (cxSolo() ? [] : [['all', 'جميع المسوقين'], ['كريم', 'كريم'], ['عساف', 'عساف']]).map(function (x) { return chip('mk', x[0], x[1], S.mk === x[0]); }).join('') + '<span class="cx-sep"></span>'
       + [['all', 'جميع الحملات'], ['ACTIVE', 'الشغالة'], ['PAUSED', 'الموقوفة']].map(function (x) { return chip('run', x[0], x[1], S.run === x[0]); }).join('') + '<span class="cx-sep"></span>'
       + '<label class="cx-sel">المنتج <select data-cxs="prod"><option value="all">كل المنتجات</option>' + Object.keys(prods).sort().map(function (p) { return '<option' + (S.prod === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></label>'
       + '<label class="cx-sel">ترتيب <select data-cxs="sort">' + SORT.map(function (x) { return '<option value="' + x[0] + '"' + (S.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label></div></div>';
@@ -276,7 +276,7 @@
     return '<h3 class="cx-h">الخلاصة التنفيذية <small>«' + esc(perL(S.per)) + '» — المقارنة جوه نفس المنتج بس (وسيط حملات المنتج اللي فيها ' + MIN_CONF + ' مؤكد أو أكتر)، مش بوسيط عام ولا بحدود ثابتة</small></h3>'
       + '<div class="cx-g3">' + box('g', 'الأفضل (جوه نفس المنتج)', I.best, li, 'مفيش منتج فيه حملتين مؤهلتين للمقارنة في الفترة دي')
       + box('r', 'الأسوأ (جوه نفس المنتج)', I.worst, li, 'مفيش حملة أسوأ بوضوح من وسيط منتجها')
-      + '<div class="cx-box"><h4>كريم وعساف</h4><ul>' + mk + '</ul><p class="cx-sub">' + (shared ? 'مقارنة عادلة على المنتجات المشتركة:</p><ul>' + shared + '</ul>' : 'مفيش منتج مشترك بينهم في الفترة دي — المنتجات متوزعة (عساف الحوامل، كريم الباقي)، فالإجمالي مش مقارنة عادلة</p>') + '</div></div>'
+      + (cxSolo() ? '' : '<div class="cx-box"><h4>كريم وعساف</h4><ul>' + mk + '</ul><p class="cx-sub">' + (shared ? 'مقارنة عادلة على المنتجات المشتركة:</p><ul>' + shared + '</ul>' : 'مفيش منتج مشترك بينهم في الفترة دي — المنتجات متوزعة (عساف الحوامل، كريم الباقي)، فالإجمالي مش مقارنة عادلة</p>') + '</div>') + '</div>'
       + '<div class="cx-g3" style="margin-top:12px">' + box('r', 'تنبيهات: صرف من غير نتائج (تنبيه مش توصية)', I.perf, li2, 'مفيش حملة صرفت من غير طلبات أو من غير مؤكد')
       + box('a', 'طلبات من غير إثبات (ضعف إسناد)', I.attr, li2, 'مفيش') + box('a', 'بيانات ناقصة أو بكسل/UTM مش محسوم', I.data, li2, 'مفيش ملاحظات على الحملات الشغالة') + '</div>'
       + '<h3 class="cx-h">التوصية الحسابية التلقائية لكل حملة شغالة <small>إرشادات مراجعة مبدئية (مش شروط مانعة): عمر 7 أيام • ' + MIN_CONF + ' مؤكد • نضج 60% • إسناد مثبت 50% — اللي مش متحقق مكتوب جنب الحملة وبيقلل الثقة • مؤشرات حجم العينة (تمن 4 مؤكد قبل الإيقاف، و5 مؤكد قبل التوسع) تجريبية مش معتمدة — بتتكتب وبتقلل الثقة بس • الربحية مش شرط للتوسع • كله للمراجعة بس ومفيش أي تنفيذ</small></h3>'
@@ -331,6 +331,7 @@
       + recon(m) + summary(m) + agents(RAW) + '</section>';
   }
   var KV = [['الطلبات الحقيقية', 'reg', 'vr'], ['المؤكدة', 'conf', 'vc'], ['المسلّمة', 'dl', 'vd'], ['الملغاة', 'cx', 'vx'], ['المرتجعة', 'ret', 'vt'], ['لسه مفتوحة', 'op', 'vo']];
+  function cxSolo() { return typeof mkSolo === 'function' && mkSolo(); } // 18/12: مسوق بنطاق = من غير مقارنة بمسوق تاني ولا فلتر مسوقين
   function cxCanExp() { return typeof ACT === 'function' && ACT('export'); } // 18/12: التصدير والطباعة لصاحب صلاحية «تصدير / PDF» بس (حامد مشاهدة بس) — نفس شرط زرار PDF الرئيسي
   function xls() { // جدول الحملات بالفترة والفلاتر المختارة — من غير أي بيانات عملاء
     var m = model(CMPV.data), H = ['المسوق', 'الحملة', 'المنتج', 'الحالة', 'حدث التحسين', 'الميزانية اليومية', 'الصرف', 'طلبات', 'مؤكد', 'مسلّم', 'ملغي', 'مرتجع', 'مفتوح', 'تكلفة الحقيقي', 'تكلفة المؤكد', 'تكلفة غير الملغي', 'تكلفة المسلّم', 'الإسناد المثبت %', 'الثقة', 'ممكن لحد (غير مؤكد)'];
