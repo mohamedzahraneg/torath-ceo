@@ -1029,10 +1029,12 @@ function mgCashTable(K) {
 // ===== 05/12 الأقسام الأربعة =====
 var MGLS = '', MGGS = 'v', MGGD = -1, MGGO = '';
 function mgOrdTable(L, cols) { // تفاصيل الطلبات من غير أي بيانات عميل
-  var M = L.slice(0, 200);
+  var M = L; // 18/12 (طلب المالك 13:10): التفاصيل = كل طلبات الكارت (كان أقدم 200 بس) + سطر إجمالي يطابق الكارت
+  var TV = L.reduce(function (a, o) { return a + (o.v === null ? 0 : +o.v || 0); }, 0), TN = L.filter(function (o) { return o.v === null; }).length;
   return '<div class="tw mgt"><table class="t"><thead><tr><th scope="col" class="pin">رقم الطلب</th><th scope="col">يوم الطلب</th>' + (cols.st ? '<th scope="col">الحالة</th>' : '') + (cols.g ? '<th scope="col">المحافظة</th>' : '') + '<th scope="col" class="e">القيمة</th><th scope="col" class="e">من كام يوم</th><th scope="col">ملحوظة</th></tr></thead><tbody>'
     + M.map(function (o) { return '<tr><td class="b pin"><span class="num">' + esc(o.id) + '</span></td><td>' + dlab(o.d) + '</td>' + (cols.st ? '<td>' + esc(o.st || '—') + '</td>' : '') + (cols.g ? '<td>' + esc(o.g) + '</td>' : '') + '<td class="e">' + (o.v === null ? '—' : n(o.v)) + '</td><td class="e">' + n(o.age) + (o.from === 'sent' ? ' <small class="sub">من الإرسال</small>' : '') + '</td><td>' + (o.late ? '<span class="pill bad">متأخر</span> ' : '') + (o.fu ? '<span class="pill inf">طلب متابعة</span>' : '') + '</td></tr>'; }).join('')
-    + '</tbody></table></div>' + (L.length > M.length ? '<p class="pgs">معروض أقدم ' + n(M.length) + ' طلب من ' + n(L.length) + '.</p>' : '');
+    + '<tr class="tot"><td class="pin">الإجمالي</td><td>' + n(L.length) + ' طلب</td>' + (cols.st ? '<td></td>' : '') + (cols.g ? '<td></td>' : '') + '<td class="e">' + n(TV) + (TN ? ' <small class="sub">(' + n(TN) + ' من غير قيمة)</small>' : '') + '</td><td></td><td></td></tr>'
+    + '</tbody></table></div>';
 }
 function mgLifeUI(f, e, today) {
   var Z = mgLife(D, f, e, today), h = '<section class="pn"><div class="sh"><h2>دورة حياة الطلبات</h2><span class="sub">اتعملت ' + rlab(f, e) + ' · حالتها النهارده</span></div>';
