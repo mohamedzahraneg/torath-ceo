@@ -256,7 +256,7 @@
     var spAt = cai(TA.ads), ordAt = cai(TA.orders) || M.snapBuilt, builtAt = M.built, spAge = spAt ? (Date.now() - Date.parse(spAt)) / 36e5 : null;
     var age = builtAt ? (Date.now() - Date.parse(builtAt)) / 36e5 : null, stale = M.stale || age == null || age > 3;
     return '<div class="cx-fr">' + '<span>آخر بناء ناجح للتقرير: <b class="num">' + t(builtAt) + '</b></span><span>آخر مزامنة صرف من Meta: <b class="num">' + t(spAt) + '</b></span><span>آخر تحديث للطلبات: <b class="num">' + t(ordAt) + '</b></span>'
-      + '<button type="button" class="cx-ch noprint" data-cx="act:refresh">تحديث العرض</button><button type="button" class="cx-ch noprint" data-cx="act:xls">تصدير Excel</button><button type="button" class="cx-ch noprint" data-cx="act:pdf">PDF / طباعة</button></div>'
+      + '<button type="button" class="cx-ch noprint" data-cx="act:refresh">تحديث العرض</button>' + (cxCanExp() ? '<button type="button" class="cx-ch noprint" data-cx="act:xls">تصدير Excel</button><button type="button" class="cx-ch noprint" data-cx="act:pdf">PDF / طباعة</button>' : '') + '</div>'
       + (lastErr ? '<p class="cx-warn">⚠ ' + esc(lastErr) + '</p>' : '') + (stale ? '<p class="cx-warn cx-stale" role="alert">⚠ <b>البيانات قديمة — مش أرقام دلوقتي.</b> آخر بناء ناجح للتقرير: <b class="num">' + t(builtAt) + '</b> (من ' + (age == null ? '؟' : Math.round(age)) + ' ساعة). بناء البيانات الآلي متأخر أو واقف، وكل الأرقام والخلاصة والتوصيات تحت محسوبة على بيانات التاريخ ده لحد ما المزامنة الطبيعية ترجع.' + (M.stale && M.staleWhy ? ' السبب المسجل: ' + esc(M.staleWhy) : '') + '</p>' : '')
       + (spAge != null && spAge > 2 ? '<p class="cx-warn cx-stale" role="alert">⚠ <b>بيانات الصرف من Meta قديمة:</b> آخر مزامنة صرف ناجحة <b class="num">' + t(spAt) + '</b> (من ' + Math.round(spAge) + ' ساعة)، أقدم من بيانات الطلبات. تكلفة الطلب والخلاصة والتوصيات محسوبة على صرف لحد الوقت ده بس — مش حديثة.</p>' : spAt ? '' : '<p class="cx-warn">وقت مزامنة الصرف مش متاح في البيانات — تكلفة الطلب ممكن تكون مبنية على صرف قديم</p>')
       + (m.accMiss.length ? '<p class="cx-warn">الصرف الكلي حد أدنى: ' + m.accMiss.map(function (a) { return esc(a.name) + ' (' + esc(a.mk) + ') — ' + esc(a.spendWhy || a.why || 'حالة المزامنة غير معروفة'); }).join(' • ') + '</p>' : '')
@@ -331,6 +331,7 @@
       + recon(m) + summary(m) + agents(RAW) + '</section>';
   }
   var KV = [['الطلبات الحقيقية', 'reg', 'vr'], ['المؤكدة', 'conf', 'vc'], ['المسلّمة', 'dl', 'vd'], ['الملغاة', 'cx', 'vx'], ['المرتجعة', 'ret', 'vt'], ['لسه مفتوحة', 'op', 'vo']];
+  function cxCanExp() { return typeof ACT === 'function' && ACT('export'); } // 18/12: التصدير والطباعة لصاحب صلاحية «تصدير / PDF» بس (حامد مشاهدة بس) — نفس شرط زرار PDF الرئيسي
   function xls() { // جدول الحملات بالفترة والفلاتر المختارة — من غير أي بيانات عملاء
     var m = model(CMPV.data), H = ['المسوق', 'الحملة', 'المنتج', 'الحالة', 'حدث التحسين', 'الميزانية اليومية', 'الصرف', 'طلبات', 'مؤكد', 'مسلّم', 'ملغي', 'مرتجع', 'مفتوح', 'تكلفة الحقيقي', 'تكلفة المؤكد', 'تكلفة غير الملغي', 'تكلفة المسلّم', 'الإسناد المثبت %', 'الثقة', 'ممكن لحد (غير مؤكد)'];
     var R = m.pool.map(function (r) { var w = r.w || {}, c = r.c, n = function (v) { return v == null ? 'غير متاح' : Math.round(v); };
@@ -354,7 +355,7 @@
   document.addEventListener('click', function (e) { var nm = e.target.closest && e.target.closest('#cxr .cx-nmt'); if (nm && window.matchMedia && window.matchMedia('(hover: none)').matches && nm.scrollWidth > nm.clientWidth + 1 && !nm.classList.contains('full')) { nm.classList.add('full'); e.stopPropagation(); return; } var t = e.target.closest && e.target.closest('[data-cx]'); if (!t || !document.getElementById('cxr')) return; var v = t.getAttribute('data-cx'), i = v.indexOf(':'), g = v.slice(0, i), k = v.slice(i + 1);
     if (g === 'per' && k === 'cu' && !S.cf && DAYS()) { var dt = DAYS().to, z = new Date(dt + 'T00:00:00Z'); z.setUTCDate(z.getUTCDate() - 6); S.ct = dt; S.cf = z.toISOString().slice(0, 10) < DAYS().from ? DAYS().from : z.toISOString().slice(0, 10); }
     if (g === 'per' || g === 'mk' || g === 'run') S[g] = k; else if (g === 'c') S.open[k] = !S.open[k]; else if (g === 'a') S.openAs[k] = !S.openAs[k];
-    else if (g === 'act') { if (k === 'refresh') return reload(true); if (k === 'xls') return xls(); if (k === 'pdf') { var b = document.getElementById('pdf'); return b ? b.click() : window.print(); } }
+    else if (g === 'act') { if (k === 'refresh') return reload(true); if ((k === 'xls' || k === 'pdf') && !cxCanExp()) return; if (k === 'xls') return xls(); if (k === 'pdf') { var b = document.getElementById('pdf'); return b ? b.click() : window.print(); } }
     draw(); });
   document.addEventListener('change', function (e) { var t = e.target; if (!t.getAttribute || !t.getAttribute('data-cxs') || !document.getElementById('cxr')) return; S[t.getAttribute('data-cxs')] = t.value; draw(); });
   window.__CXR = { html: html, _reload: reload, _setRaw: function (r) { RAW = r; }, _model: model, _insights: insights, _W: W, _S: S, _perInfo: perInfo, _cuBad: cuBad, _xlsRows: function () { return model(CMPV.data).pool; } };
