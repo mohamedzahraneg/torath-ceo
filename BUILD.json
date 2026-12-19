@@ -3,7 +3,7 @@
   "index.html": {
    "source": "Ceo.html",
    "source_sha256": "b94ce414b5eb5e3aa05a57996d5e244eb22e3f2e5a4bca5534012f2a42425c1e",
-   "out_sha256": "4bc83effd1ad417af2cb823c259501cdd4969a1b051cd2cce58124b64a8b2602",
+   "out_sha256": "2512240a2d59a5a6e8129a01e4e9e0ed6bc918d522d1aa3c5e39de003699b318",
    "note": "18/12: index.html بيتعدل مباشرة من 04/12 (مصدر شاشات CEO الحقيقي) — source_sha256 قديم ومش مرجع"
   },
   "mos.html": {
@@ -14,7 +14,7 @@
   "admin.html": {
    "source": "Admin.html",
    "source_sha256": "5f3c5ea40ee8556a10df281aa08245f2078a6f7665aff00ac536bae99133d0c8",
-   "out_sha256": "4ca62778acb8ff595a1c0dbbec7d2f6f523fc66208449d651baa69325c65353f"
+   "out_sha256": "62d1e9796ede192f4cd78e4b80870ac180bd591b5aae8fcfe45887c69b14d084"
   }
  },
  "shim_sha256": "f58fd068a07fa663c9fb32679c1853b15004e523cf0230c81849fd3666a54509",

@@ -1082,6 +1082,7 @@ function mgLifeTable_(L, today) {
         + (op ? '<tr class="mgtl"><td colspan="14"><ol class="mgtll"><li><b>اتعمل الطلب</b> ' + dlab(o.d) + '</li>' + (o.sent ? '<li><b>اتسلّم لشركة الشحن</b> ' + dlab(o.sent) + '</li>' : '') + (o.asg ? '<li><b>اتسند للمندوب</b> ' + dlab(o.asg) + '</li>' : '') + (o.en && o.sub !== 'carrier' && o.sub !== 'courier' ? '<li><b>دخل «' + esc(o.subL) + '»</b> ' + dlab(o.en) + '</li>' : '') + (o.fdt ? '<li><b>موعد المتابعة</b> ' + dlab(o.fdt) + '</li>' : '') + '<li><b>دلوقتي:</b> ' + esc(o.st || '—') + (o.emp ? ' · آخر موظف: ' + esc(o.emp) : '') + '</li></ol><p class="sub" style="margin:4px 0 0">باقي الخطوات مش واصلة للوحة؛ مفيش تاريخ بيتخمّن.</p></td></tr>' : ''); }).join('')
     + '<tr class="tot"><td class="pin">الإجمالي</td><td>' + n(L.length) + ' طلب</td><td></td><td class="e">' + n(TV) + '</td><td colspan="10"></td></tr></tbody></table></div>'; }
 function mgLifeUI(f, e, today) {
+  if (!D || D.__lc !== true) return ''; // 19/12 (المالك 13:05): «دورة حياة الطلبات» صلاحية مستقلة — السيرفر بيقرر (__lc) ومابيبعتش بيانات القسم لغير المصرح له
   var Z = mgLife(D, f, e, today), h = '<section class="pn"><div class="sh"><h2>دورة حياة الطلبات</h2><span class="sub">اتعملت ' + rlab(f, e) + ' · حالتها النهارده</span></div>';
   if (!Z) return h + '<p class="msg">بيانات الطلبات مش متاحة للفترة دي.</p></section>';
   if (Z.chk.na) return h + alert('wn', 'قاعدة الطلب الحقيقي (المكرر) مش واصلة من السيرفر دلوقتي — الأرقام مستخبية لحد ما ترجع، علشان ماتتعرضش أرقام فيها مكرر.') + '</section>';
