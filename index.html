@@ -694,10 +694,8 @@ function mgModel(D, k, f, e) {
   // 3) تسليمات شركة الشحن (العدد متاح؛ القيمة لوحدها مش موجودة في البيانات → null)
   out.deliv = { n: mgPair_(function (a, b) { return mgSum_(fd, a, b, 9); }, [f, e], q), v: mgPair_(function (a, b) { return mgSumX_(days, a, b, 18); }, [f, e], q) };
   // 4) المرتجع و5) الملغي — العدد من يومي، والقيمة من قايمة نفس اليوم
-  var lst; lst = function (i, j) { var c = mgList_(days, f, e, j), o = mgList_(days, q[0], q[1], j);
-    return { n: mgPair_(function (a, b) { return mgSum_(days, a, b, i); }, [f, e], q), v: { c: c && c.v, o: o && o.v, dl: mgDelta_(c && c.v, o && o.v) }, listN: c && c.n }; };
   // 19/12 (حزمة دورة الحياة): العدد والقيمة من القايمة نفسها اللي بتتفتح (مصدر واحد). الاستبدال والاسترجاع بعلامة لوحدهم وبرّه الرقم (زي عمود العدد في يومي)
-  var FUI = {}, RO = mgOrd_(D); if (RO) RO.L.forEach(function (o) { if (o.fu) FUI[o.id] = 1; });
+  var lst, FUI = {}, RO = mgOrd_(D); if (RO) RO.L.forEach(function (o) { if (o.fu) FUI[o.id] = 1; });
   var tagL = function (Z) { if (Z) Z.L.forEach(function (o) { o.fu = !!FUI[o.id]; }); return Z; }, nfu = function (Z) { return Z ? Z.L.filter(function (o) { return !o.fu; }) : null; };
   var sumV = function (A) { return A ? A.reduce(function (a, o) { return a + (o.v || 0); }, 0) : null; };
   lst = function (i, j) { var c = tagL(mgList_(days, f, e, j)), o = tagL(mgList_(days, q[0], q[1], j)), cn = nfu(c), on = nfu(o), N = { c: cn ? cn.length : null, o: on ? on.length : null }, V = { c: sumV(cn), o: sumV(on) };
@@ -705,7 +703,6 @@ function mgModel(D, k, f, e) {
   out.ret = lst(7, 11); out.can = lst(8, 12);
   // كارت واحد للمرتجع والملغي: المجموع = مرتجع + ملغي (نفس العدّين)، والقايمة = القايمتين مع بعض بالأحدث
   var add2 = function (a, b) { return a === null || b === null || a === undefined || b === undefined ? null : a + b; };
-  var lr = mgList_(days, f, e, 11), lc = mgList_(days, f, e, 12);
   out.rc = { n: { c: add2(out.ret.n.c, out.can.n.c), o: add2(out.ret.n.o, out.can.n.o) }, v: { c: add2(out.ret.v.c, out.can.v.c), o: add2(out.ret.v.o, out.can.v.o) },
     L: out.ret.L && out.can.L ? out.ret.L.concat(out.can.L).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }) : null };
   if (out.rc.L) { var RF = out.rc.L.filter(function (o) { return o.fu; }); out.rc.btnN = out.rc.L.length - RF.length; out.rc.fuN = RF.length; out.rc.fuV = sumV(RF); }
@@ -1062,7 +1059,7 @@ function mgOrdTable(L, cols) { // تفاصيل الطلبات من غير أي �
     + '<tr class="tot"><td class="pin">الإجمالي</td><td>' + n(L.length) + ' طلب</td>' + (cols.st ? '<td></td>' : '') + (cols.g ? '<td></td>' : '') + '<td class="e">' + n(TV) + (TN ? ' <small class="sub">(' + n(TN) + ' من غير قيمة)</small>' : '') + '</td><td></td><td></td></tr>'
     + '</tbody></table></div>';
 }
-var MGLL = false, MGLO = '';
+var MGLL = false, MGLO = '', MGLQ = '';
 function mgStgBtn_(s, on) { return '<button type="button" class="mgls" data-k="' + s.k + '" aria-pressed="' + on + '"' + (s.na ? ' disabled' : '') + '><span class="mglh"><span class="dm" style="color:' + s.c + '"></span>' + s.l + '</span>'
   + (s.na ? '<span class="sub">الحالة دي مش موجودة في النظام</span>' : '<b>' + n(s.n) + ' <small>طلب</small></b><span class="sub">' + (s.v === null ? 'القيمة مش متاحة' : '<bdi dir="ltr">' + n(s.v) + ' EGP</bdi>') + '</span><span class="sub">' + pc(s.pn || 0) + ' من العدد · ' + pc(s.sh || 0) + ' من القيمة</span><span class="mgbar"><i style="width:' + ((s.sh || 0) * 100).toFixed(1) + '%;background:' + s.c + '"></i></span>'
   + (s.thr ? (s.late ? '<span class="mgup0 dn">' + n(s.late) + ' متأخر · ' + n(s.lateV) + ' ج</span>' : '<span class="sub">مفيش متأخر</span>') : '')) + '</button>'; }
@@ -1072,13 +1069,13 @@ function mgLifeList_(S, today) { // القايمة = نفس مصفوفة الك�
   var A = MGLL ? S.L.filter(function (r) { return r.late; }) : S.L, V = A.reduce(function (a, r) { return a + (r.v || 0); }, 0), nl = S.L.filter(function (r) { return r.late; }).length;
   return '<div class="mgo"><div class="mglbar"><p class="kl" style="margin:0">' + S.l + ' — <span class="num">' + n(A.length) + '</span> طلب · <span class="num">' + n(V) + '</span> ج' + (MGLL ? ' (المتأخر بس)' : '') + '</p>'
     + (nl ? '<button type="button" class="btn sc mglt" aria-pressed="' + MGLL + '">' + (MGLL ? 'كل الطلبات (' + n(S.L.length) + ')' : 'المتأخر بس (' + n(nl) + ')') + '</button>' : '')
-    + '<input type="search" class="mglq" aria-label="بحث برقم الطلب أو رقم التتبع" placeholder="بحث برقم الطلب أو التتبع"></div>' + (A.length ? mgLifeTable_(A, today) : '<p class="msg">مفيش طلبات هنا.</p>') + '</div>'; }
+    + '<input type="search" class="mglq" aria-label="بحث برقم الطلب أو رقم التتبع" placeholder="بحث برقم الطلب أو التتبع" value="' + esc(MGLQ) + '"></div>' + (A.length ? mgLifeTable_(A, today) : '<p class="msg">مفيش طلبات هنا.</p>') + '</div>'; }
 function mgLifeTable_(L, today) {
   var d0 = function (x) { return x ? dlab(x) : '<span class="sub">غير متسجل</span>'; }, dy = function (x) { return x === null || x === undefined ? '<span class="sub">غير متسجل</span>' : x === 0 ? 'النهارده' : n(x) + ' يوم'; };
   var TV = L.reduce(function (a, o) { return a + (o.v || 0); }, 0);
   return '<div class="tw mgt"><table class="t mglt2"><thead><tr><th scope="col" class="pin">رقم الطلب</th><th scope="col">اتعمل</th><th scope="col">المحافظة</th><th scope="col" class="e">القيمة</th><th scope="col">الحالة · المرحلة</th><th scope="col">دخل المرحلة</th><th scope="col" class="e">عمر الطلب</th><th scope="col" class="e">مدة المرحلة</th><th scope="col">آخر موظف</th><th scope="col">الشحن · التتبع</th><th scope="col">موعد المتابعة</th><th scope="col">المسؤول</th><th scope="col" class="st">سبب التوقف</th><th scope="col" class="st">المطلوب</th></tr></thead><tbody>'
     + L.map(function (o) { var q = esc(o.id + ' ' + (o.trk || '')), op = MGLO === o.id;
-      return '<tr data-q="' + q + '"><td class="b pin"><button type="button" class="mglo" data-id="' + esc(o.id) + '" aria-expanded="' + op + '"><span class="num">' + esc(o.id) + '</span></button>' + (o.late ? ' <span class="pill bad">متأخر</span>' : '') + '</td><td>' + dlab(o.d) + '</td><td>' + esc(o.g) + '</td><td class="e">' + (o.v === null ? '—' : n(o.v)) + '</td><td>' + esc(o.st || '—') + '<div class="sub">' + esc(o.subL) + '</div></td>'
+      return '<tr data-q="' + q + '"' + (MGLQ && q.indexOf(MGLQ) < 0 ? ' hidden' : '') + '><td class="b pin"><button type="button" class="mglo" data-id="' + esc(o.id) + '" aria-expanded="' + op + '"><span class="num">' + esc(o.id) + '</span></button>' + (o.late ? ' <span class="pill bad">متأخر</span>' : '') + '</td><td>' + dlab(o.d) + '</td><td>' + esc(o.g) + '</td><td class="e">' + (o.v === null ? '—' : n(o.v)) + '</td><td>' + esc(o.st || '—') + '<div class="sub">' + esc(o.subL) + '</div></td>'
         + '<td>' + (o.open ? d0(o.en) : '—') + '</td><td class="e">' + n(o.oage) + ' يوم</td><td class="e">' + (o.open ? dy(o.sdur) : '—') + '</td><td>' + (o.emp ? esc(o.emp) : '<span class="sub">غير متسجل</span>') + '</td>'
         + '<td>' + (o.sub === 'carrier' ? 'شركة الشحن' + (o.trk ? '<div class="sub num">' + esc(o.trk) + '</div>' : '<div class="sub">مفيش رقم تتبع</div>') : o.sub === 'courier' ? 'مندوب المصنع<div class="sub">اتسند ' + dlab(o.asg) + '</div>' : '—') + '</td>'
         + '<td>' + (o.sub === 'follow' || o.sub === 'post' ? (o.fdt ? dlab(o.fdt) : '<span class="pill bad">من غير موعد</span>') : '—') + '</td><td>' + esc(o.owner) + '</td><td class="st">' + esc(o.why) + '</td><td class="st b">' + esc(o.act) + '</td></tr>'
@@ -1210,7 +1207,7 @@ function mgGo(t) {
 document.addEventListener('click', function (ev) { if (!ev.target.closest || P !== 'mgmt') return; var y = window.scrollY, hit = function () { ev.stopPropagation(); ev.preventDefault(); draw(); window.scrollTo(0, y); };
   var gq = ev.target.closest('#out .mgcg button'); if (gq) { MGC.g = gq.getAttribute('data-g'); return hit(); }
   var oq = ev.target.closest('#out .mgps button'); if (oq) { MGS = oq.getAttribute('data-o'); return hit(); }
-  var ls = ev.target.closest('#out .mgls'); if (ls) { var k = ls.getAttribute('data-k'); MGLS = MGLS === k ? '' : k; MGLL = false; MGLO = ''; return hit(); }
+  var ls = ev.target.closest('#out .mgls'); if (ls) { var k = ls.getAttribute('data-k'); MGLS = MGLS === k ? '' : k; MGLL = false; MGLO = ''; MGLQ = ''; return hit(); }
   var lt = ev.target.closest('#out .mglt'); if (lt) { MGLL = !MGLL; return hit(); }
   var lo = ev.target.closest('#out .mglo'); if (lo) { var id = lo.getAttribute('data-id'); MGLO = MGLO === id ? '' : id; return hit(); }
   var gs = ev.target.closest('#out .mggs'); if (gs) { var c = gs.getAttribute('data-s'); if (MGGS === c) MGGD = -MGGD; else { MGGS = c; MGGD = c === 'g' ? 1 : -1; } return hit(); }
@@ -1224,7 +1221,7 @@ document.addEventListener('click', function (ev) { if (!ev.target.closest || P !
   var rq = ev.target.closest('#out .mgr2'); if (rq) { if (MGR > Date.now()) return; MGR = Date.now() + 60000; pull(); mgMos(); return; } // تحديث يدوي: مرة كل دقيقة بالكتير
   if (ev.target.closest('#out .mgsv, #out .mgcs')) return;
   var b = ev.target.closest && ev.target.closest('#out .mgl'); if (b && P === 'mgmt') { MGL = !MGL; var y = window.scrollY; draw(); window.scrollTo(0, y); return; } if (ev.target.closest('#out .mgt, #out .mgpop')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') mgGo(c.getAttribute('data-go')); });
-document.addEventListener('input', function (ev) { var q = ev.target.closest && ev.target.closest('#out .mglq'); if (!q) return; var t = q.value.trim(); var tb = q.closest('.mgo').querySelectorAll('tbody tr[data-q]'); Array.prototype.forEach.call(tb, function (r) { r.hidden = !!t && r.getAttribute('data-q').indexOf(t) < 0; }); });
+document.addEventListener('input', function (ev) { var q = ev.target.closest && ev.target.closest('#out .mglq'); if (!q) return; var t = q.value.trim(); MGLQ = t; var tb = q.closest('.mgo').querySelectorAll('tbody tr[data-q]'); Array.prototype.forEach.call(tb, function (r) { r.hidden = !!t && r.getAttribute('data-q').indexOf(t) < 0; }); });
 document.addEventListener('keydown', function (ev) { if (ev.key !== 'Enter' && ev.key !== ' ') return; if (ev.target.closest && ev.target.closest('.mgl')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') { ev.preventDefault(); mgGo(c.getAttribute('data-go')); } });
 
 </script>
