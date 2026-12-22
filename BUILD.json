@@ -3,7 +3,7 @@
   "index.html": {
    "source": "Ceo.html",
    "source_sha256": "b94ce414b5eb5e3aa05a57996d5e244eb22e3f2e5a4bca5534012f2a42425c1e",
-   "out_sha256": "2512240a2d59a5a6e8129a01e4e9e0ed6bc918d522d1aa3c5e39de003699b318",
+   "out_sha256": "de11e7dfb4229410b823b34f064b6d4ed3e1128d7d958cb08752035009fa2339",
    "note": "18/12: index.html بيتعدل مباشرة من 04/12 (مصدر شاشات CEO الحقيقي) — source_sha256 قديم ومش مرجع"
   },
   "mos.html": {
