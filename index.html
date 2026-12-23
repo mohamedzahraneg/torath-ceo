@@ -737,6 +737,8 @@ function mgList_(rows, f, e, i) { // عدد وقيمة من قوايم يومي 
   var L = []; rows.forEach(function (x) { if (!mgIn_(x, f, e)) return; var cu = mgCust_(x[20]); String(x[i] || '').split(' ؛ ').filter(Boolean).forEach(function (s) { var p = s.split('¦'), c = cu[p[0]] || []; if (p.length >= 7) { n++; v += Number(p[3]) || 0; L.push({ d: x[0], id: p[0], t: p[1], p: p[2], v: Number(p[3]) || 0, by: p[5] === 'عام' ? 'co' : p[5] === 'خاص' ? 'cr' : null, why: p[6], nm: p[7] || c[1] || null, ph: p[8] || c[2] || null, ad: p[9] || c[3] || null }); } }); });
   return { n: n, v: v, L: L };
 }
+// C-051: قايمة تسليمات شركة الشحن (رقم ¦ القيمة ¦ الشحنة ¦ التحصيل ¦ الرسوم ¦ الصافي ¦ التوريد) — الكارت = طول القايمة، ولو مختلف القايمة مابتتعرضش
+function mgDlv_(rows, f, e) { if (!mgCovered_(rows, f, e)) return null; var L = [], has = false; rows.forEach(function (x) { if (!mgIn_(x, f, e) || x.length < 22) return; has = true; String(x[21] || '').split(' ؛ ').filter(Boolean).forEach(function (s) { var p = s.split('¦'), z = function (i) { return p[i] === '' || p[i] === undefined ? null : Number(p[i]); }; L.push({ d: x[0], id: p[0], v: z(1), t: p[2] || null, c: z(3), fe: z(4), nt: z(5), s: p[6] || null }); }); }); return has ? L : null; }
 function mgDelta_(c, o) { if (c === null || o === null || c === undefined || o === undefined) return null; return { d: c - o, p: o ? (c - o) / Math.abs(o) : null }; }
 function mgPair_(fn, r, q) { var c = fn(r[0], r[1]), o = fn(q[0], q[1]); return { c: c, o: o, dl: mgDelta_(c, o) }; }
 
@@ -752,6 +754,7 @@ function mgModel(D, k, f, e) {
   out.orders = { n: mgPair_(function (a, b) { return mgSum_(days, a, b, 2); }, [f, e], q), v: mgPair_(function (a, b) { return mgSum_(days, a, b, 3); }, [f, e], q) };
   // 3) تسليمات شركة الشحن (العدد متاح؛ القيمة لوحدها مش موجودة في البيانات → null)
   out.deliv = { n: mgPair_(function (a, b) { return mgSum_(fd, a, b, 9); }, [f, e], q), v: mgPair_(function (a, b) { return mgSumX_(days, a, b, 18); }, [f, e], q) };
+  out.deliv.L = mgDlv_(days, f, e);
   // 4) المرتجع و5) الملغي — العدد من يومي، والقيمة من قايمة نفس اليوم
   // 19/12 (حزمة دورة الحياة): العدد والقيمة من القايمة نفسها اللي بتتفتح (مصدر واحد). الاستبدال والاسترجاع بعلامة لوحدهم وبرّه الرقم (زي عمود العدد في يومي)
   var lst, FUI = {}, RO = mgOrd_(D); if (RO) RO.L.forEach(function (o) { if (o.fu) FUI[o.id] = 1; });
@@ -1010,7 +1013,7 @@ function mgTarget(D, e, today, T) {
 if (false) module.exports = { mgSeries: mgSeries, mgMore: mgMore, mgModel: mgModel, mgCmp_: mgCmp_, mgFinRange_: mgFinRange_, mgSum_: mgSum_, mgList_: mgList_, mgLife: mgLife, mgPerf: mgPerf, mgProb: mgProb, mgStock: mgStock, mgGov: mgGov, mgTarget: mgTarget, mgOrd_: mgOrd_ };
 
 // واجهة «الإدارة» — بتستخدم مكونات صفحة CEO نفسها (kpi/grid/pn/pbar/perBar) ومفيش أي حساب هنا غير العرض. الأرقام من mgModel.
-var MGP = 't', MGF = '', MGT = '', MGL = false, MGM = null, MGR = 0;
+var MGP = 't', MGF = '', MGT = '', MGL = false, MGDL = false, MGM = null, MGR = 0;
 function mgRange() { if (MGP === '30') { var t = iso(new Date()), d = new Date(); d.setDate(d.getDate() - 29); return [iso(d), t]; } return rng(MGP, MGF, MGT); }
 // بيانات Marketing OS: نفس نداء صفحة التسويق (portalMos) — مرة عند الفتح ومع التحديث اليدوي بس
 function mgMos() { try { google.script.run.withSuccessHandler(function (m) { if (m && !m.__denied && !m.__err) { MGM = m; if (P === 'mgmt' && D) draw(); } }).withFailureHandler(function () {}).portalMos(PV); } catch (x) {} }
@@ -1023,6 +1026,8 @@ function mgD(x, good, lab, money) {
   return '<p class="d ' + (ok ? 'up' : 'dn') + '"><span aria-hidden="true">' + (up ? '▲' : '▼') + '</span>' + n(Math.abs(d)) + (money ? ' ج' : '') + (p === null || !isFinite(p) ? '' : ' · <span class="num">' + Math.abs(p * 100).toFixed(1) + '%</span>') + '<span class="lg2"> عن ' + lab + '</span></p>';
 }
 function mgCard(go, l, v, note, extra) { return '<div class="k mgk" data-go="' + go + '" role="button" tabindex="0" aria-label="' + esc(l) + ' — افتح التفاصيل"><p class="kl">' + l + '</p><p class="kv">' + v + '</p>' + (note ? '<p class="kn">' + note + '</p>' : '') + (extra || '') + '</div>'; }
+function mgDlTable(L) { var S = function (k) { return L.reduce(function (a, o) { return a + (o[k] || 0); }, 0); }, c = function (v) { return v === null ? '<span class="m">مش متاح</span>' : n(v); };
+  return '<div class="tw mgt"><table class="t"><thead><tr><th scope="col" class="pin">رقم الطلب</th><th scope="col">الشحنة</th><th scope="col">يوم التسليم</th><th scope="col">قيمة الطلب</th><th scope="col">التحصيل</th><th scope="col">الرسوم</th><th scope="col">الصافي</th><th scope="col">التوريد</th></tr></thead><tbody>' + L.map(function (o) { return '<tr><td class="pin b num">' + esc(o.id) + '</td><td class="num">' + esc(o.t || '—') + '</td><td>' + dlab(o.d) + '</td><td class="b">' + c(o.v) + '</td><td>' + c(o.c) + '</td><td>' + c(o.fe) + '</td><td>' + c(o.nt) + '</td><td>' + (o.s === 'اتورّد' ? '<span class="pill ok">اتورّد</span>' : o.s ? '<span class="pill wn">لسه</span>' : '<span class="m">مش متاح</span>') + '</td></tr>'; }).join('') + '<tr class="tot"><td class="pin">الإجمالي</td><td>' + n(L.length) + ' طلب</td><td></td><td>' + n(S('v')) + '</td><td>' + n(S('c')) + '</td><td>' + n(S('fe')) + '</td><td>' + n(S('nt')) + '</td><td></td></tr></tbody></table></div>'; }
 function mgRcTable(L) {
   var BY = { co: 'شركة الشحن', cr: 'مندوب' };
   return '<div class="tw mgt"><table class="t"><thead><tr><th scope="col" class="pin">رقم الطلب</th><th scope="col">العميل</th><th scope="col">رقم العميل</th><th scope="col" class="st">العنوان</th><th scope="col">النوع</th><th scope="col">من خلال</th><th scope="col" class="st">الملخص</th><th scope="col" class="e">القيمة</th><th scope="col" class="st">السبب</th></tr></thead><tbody>'
@@ -1046,10 +1051,11 @@ function mgPage() {
   var O = X.orders, V = X.deliv, R = X.ret, C = X.can, N = X.supNext, P = X.ship;
   h += grid('الطلبات والتسليمات', [
     mgCard('day', title('طلبات'), mgV(O.n.c, 'طلب'), 'قيمتها ' + mgV(O.v.c) + '<br>بيوم الطلب · من غير المكرر', mgD(O.n, true, lab) + mgD(O.v, true, lab, 1)),
-    mgCard('bd', title('تسليمات شركة الشحن'), mgV(V.n.c, 'طلب'), 'قيمتها ' + mgV(V.v.c) + '<br>بيوم التسليم · مندوب المصنع مش داخل<br><span class="sub">مفيش قايمة طلبات ورا الرقم ده لسه</span>', mgD(V.n, true, lab) + mgD(V.v, true, lab, 1)),
+    mgCard('bd', title('تسليمات شركة الشحن'), mgV(V.n.c, 'طلب'), 'قيمتها ' + mgV(V.v.c) + '<br>بيوم التسليم · مندوب المصنع مش داخل' + (V.L ? '' : '<br><span class="sub">مفيش قايمة طلبات ورا الرقم ده لسه</span>'), mgD(V.n, true, lab) + mgD(V.v, true, lab, 1)
+      + (V.L && V.L.length && V.L.length === V.n.c ? '<button type="button" class="btn sc mgdl" aria-expanded="' + MGDL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGDL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(V.L.length) + ')</button>' + (MGDL ? '<div class="mgpop" role="region" aria-label="طلبات تسليمات شركة الشحن">' + mgDlTable(V.L) + '</div>' : '') : V.L && V.L.length !== V.n.c ? '<p class="d dn"><span class="dm"></span>القايمة مش مطابقة للعدد — متعرضتش</p>' : '')),
     mgCard('day', 'المرتجع والملغي', mgV(X.rc.n.c, 'طلب'), 'قيمتهم ' + mgV(X.rc.v.c) + '<br>بيوم الرجوع أو الإلغاء<br>مرتجع ' + mgV(R.n.c, '') + ' · ملغي ' + mgV(C.n.c, '') + (X.rc.by && (X.rc.by.co || X.rc.by.cr) ? '<br>' + [X.rc.by.co ? 'شركة الشحن ' + n(X.rc.by.co) : '', X.rc.by.cr ? 'مندوب ' + n(X.rc.by.cr) : ''].filter(Boolean).join(' · ') : ''), mgD(X.rc.n, false, lab) + mgD(X.rc.v, false, lab, 1)
       + (X.rc.L && X.rc.L.length ? '<button type="button" class="btn sc mgl" aria-expanded="' + MGL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(X.rc.btnN) + ')' + (X.rc.fuN ? ' <small>+ ' + n(X.rc.fuN) + ' استبدال/استرجاع</small>' : '') + '</button>' : '') + (MGL && X.rc.L && X.rc.L.length ? '<div class="mgpop" role="region" aria-label="الطلبات المرتجعة والملغية">' + mgRcTable(X.rc.L.filter(function (o) { return !o.fu; }).concat(X.rc.L.filter(function (o) { return o.fu; }))) + '</div>' : ''))
-  ]).replace('<div class="k mgk" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي', '<div class="k mgk mgrc' + (MGL ? ' mgopen' : '') + '" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي');
+  ]).replace('<div class="k mgk" data-go="bd" role="button" tabindex="0" aria-label="تسليمات شركة الشحن', '<div class="k mgk mgrc' + (MGDL ? ' mgopen' : '') + '" data-go="bd" role="button" tabindex="0" aria-label="تسليمات شركة الشحن').replace('<div class="k mgk" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي', '<div class="k mgk mgrc' + (MGL ? ' mgopen' : '') + '" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي');
   h += mgLifeUI(f, e, iso(new Date()));
   h += mgProbUI(iso(new Date()));
   // 3) التوريدات والمستحقات
@@ -1282,7 +1288,7 @@ document.addEventListener('click', function (ev) { if (!ev.target.closest || P !
   var sq = ev.target.closest('#out .mgcb'); if (sq) { var k = sq.getAttribute('data-s'); if (MGC.on[k]) delete MGC.on[k]; else MGC.on[k] = 1; draw(); window.scrollTo(0, y); return; }
   var rq = ev.target.closest('#out .mgr2'); if (rq) { if (MGR > Date.now()) return; MGR = Date.now() + 60000; pull(); mgMos(); return; } // تحديث يدوي: مرة كل دقيقة بالكتير
   if (ev.target.closest('#out .mgsv, #out .mgcs')) return;
-  var b = ev.target.closest && ev.target.closest('#out .mgl'); if (b && P === 'mgmt') { MGL = !MGL; var y = window.scrollY; draw(); window.scrollTo(0, y); return; } if (ev.target.closest('#out .mgt, #out .mgpop')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') mgGo(c.getAttribute('data-go')); });
+  var b2 = ev.target.closest && ev.target.closest('#out .mgdl'); if (b2 && P === 'mgmt') { MGDL = !MGDL; var y2 = window.scrollY; draw(); window.scrollTo(0, y2); return; } var b = ev.target.closest && ev.target.closest('#out .mgl'); if (b && P === 'mgmt') { MGL = !MGL; var y = window.scrollY; draw(); window.scrollTo(0, y); return; } if (ev.target.closest('#out .mgt, #out .mgpop')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') mgGo(c.getAttribute('data-go')); });
 document.addEventListener('input', function (ev) { var q = ev.target.closest && ev.target.closest('#out .mglq'); if (!q) return; var t = q.value.trim(); MGLQ = t; var tb = q.closest('.mgo').querySelectorAll('tbody tr[data-q]'); Array.prototype.forEach.call(tb, function (r) { r.hidden = !!t && r.getAttribute('data-q').indexOf(t) < 0; }); });
 document.addEventListener('keydown', function (ev) { if (ev.key !== 'Enter' && ev.key !== ' ') return; if (ev.target.closest && ev.target.closest('.mgl')) return; var c = ev.target.closest && ev.target.closest('#out [data-go]'); if (c && P === 'mgmt') { ev.preventDefault(); mgGo(c.getAttribute('data-go')); } });
 
