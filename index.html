@@ -1034,6 +1034,21 @@ function mgRcTable(L) {
     + L.map(function (o) { return '<tr><td class="b pin"><span class="num">' + esc(o.id) + '</span><div class="sub" style="font-size:12px">' + dlab(o.d) + '</div></td><td>' + esc(o.nm || '—') + '</td><td><span class="num">' + esc(o.ph || '—') + '</span></td><td class="st">' + esc(o.ad || '—') + '</td><td><span class="pill ' + (o.t === 'مرتجع' ? 'wn' : 'bad') + '"><span class="dm"></span>' + esc(o.t) + '</span>' + (o.fu ? ' <span class="pill inf">استبدال/استرجاع · برّه العدد</span>' : '') + '</td><td>' + (BY[o.by] || '—') + '</td><td class="st">' + esc(o.p || '—') + '</td><td class="e b">' + n(o.v) + '</td><td class="st">' + esc(o.why || '—') + '</td></tr>'; }).join('') + '</tbody></table></div>';
 }
 function fusNote(net, f, e) { var S = D && D.fus && D.fus.d; if (!S || net === null) return ''; var t = [0, 0]; Object.keys(S).forEach(function (d) { if (d >= f && d <= e) { t[0] += Number(S[d][0]) || 0; t[1] += Number(S[d][1]) || 0; } }); return 'شركة الشحن: إجمالي ' + n(net + t[0]) + ' ج<br>العملاء تحمّلوا ' + n(t[0]) + ' ج · علينا ' + n(net) + ' ج' + (t[1] ? '<br>منها فروق رسوم ' + n2(t[1]) + ' ج' : ''); } // 23/12 (المالك 07:59)
+function mgAhmedFathy(data, f, e) {
+  if (!data || data.__role !== 'admin' || data.ahf === undefined) return '';
+  var count = 0, cents = 0, days = data.ahf;
+  if (!days || typeof days !== 'object' || Array.isArray(days)) return '<p class="msg">بيانات موقع أحمد فتحي غير متاحة حاليًا</p>';
+  var keys = Object.keys(days);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i], pair = days[k];
+    if (k < f || k > e) continue;
+    if (!Array.isArray(pair) || !Number.isSafeInteger(pair[0]) || pair[0] < 0 || !Number.isSafeInteger(pair[1])) return '<p class="msg">تعذرت قراءة بيانات موقع أحمد فتحي</p>';
+    count += pair[0];
+    cents += pair[1];
+  }
+  var amount = '<span class="num">' + (cents/100).toLocaleString('en-US', {maximumFractionDigits:2}) + '</span> <small>ج.م</small>';
+  return grid('موقع أحمد فتحي', [kpi('عدد الطلبات', n(count)), kpi('إجمالي قيمة الطلبات', amount)], 'حسب تاريخ الطلب قبل خصم الإلغاءات والمرتجعات');
+}
 function mgPage() {
   if (!mgMos.d) { mgMos.d = 1; mgMos(); }
   var g = mgRange(), f = g[0], e = g[1], X = mgModel(D, MGP, f, e), S = X.sales, Y = mgMore(D, MGM, MGP, f, e, X, iso(new Date()));
@@ -1097,6 +1112,7 @@ function mgPage() {
   h += mgChart(f, e);
   // 8) المنتجات
   h += mgProds(X.prods, f, e);
+  h += mgAhmedFathy(D, f, e);
   h += mgPerfUI(f, e);
   h += mgStockUI(iso(new Date()));
   // 9) يحتاج انتباهك
