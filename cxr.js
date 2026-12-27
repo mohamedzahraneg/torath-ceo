@@ -322,7 +322,7 @@
   }
   var RAW = null;
   function html() {
-    if (!CMPV.data) return '<section class="pn"><p class="sub">' + (CMPV.err ? esc(CMPV.err) : 'جاري تحميل بيانات الحملات…') + '</p></section>';
+    if (!CMPV.data) return '<section id="cxr" class="pn"><p class="sub">' + (CMPV.err ? esc(CMPV.err) : 'جاري تحميل بيانات الحملات…') + '</p></section>';
     var m = model(CMPV.data);
     return '<section class="cx" id="cxr"><div class="cx-hd"><div><h2>التقرير التنفيذي للحملات</h2><div class="cx-sub">الصرف من Meta • الطلبات من الإسناد الحقيقي للسيستم • ' + esc(perL(S.per)) + '</div></div></div>'
       + fresh(m, CMPV.data) + filters(m, CMPV.data) + kpis(m)
@@ -343,21 +343,69 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'application/vnd.ms-excel' })); a.download = 'التقرير_التنفيذي_للحملات_' + S.per + '.xls'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   // تحديث جوه التبويب من غير إعادة تحميل الصفحة: مفيش تفريغ للبيانات، الفلاتر والمفتوح ومكان القراءة زي ما هم، ومفيش إعادة رسم لو اللقطة نفسها
-  var busy = false, lastErr = '';
-  function reload(manual) { if (busy) return; busy = true; var src = window.__CMP_SOURCE || window.cmpSourcePortal_;
-    var done = function (d) { busy = false; if (d && d.meta && Array.isArray(d.C)) { lastErr = ''; var same = CMPV.data && CMPV.data.meta && CMPV.data.meta.built === d.meta.built; if (same && !manual) return; CMPV.data = d; } else lastErr = 'التحديث رجع من غير بيانات — المعروض آخر نسخة صحيحة'; keep(draw); };
-    var fail = function () { busy = false; lastErr = 'تعذّر التحديث — المعروض آخر نسخة صحيحة'; keep(draw); };
-    try { src(done, fail); } catch (e) { fail(); } }
+  var lastErr = '', failures = 0, lastCheck = 0, nextTry = 0;
+  function active() {
+    return typeof CMPV !== 'undefined' && CMPV.tab === 'cxr' && document.getElementById('cxr');
+  }
+  function refreshDue() {
+    if (active() && document.visibilityState === 'visible' &&
+        Date.now() >= nextTry && Date.now() - lastCheck >= 15 * 60000) reload(false);
+  }
+  function ensure() {
+    if (!CMPV.data && Date.now() >= nextTry) reload(false);
+    else if (CMPV.tab === 'cxr' && Date.now() - lastCheck >= 15 * 60000 && Date.now() >= nextTry)
+      setTimeout(refreshDue, 0);
+  }
+  function reload(manual) {
+    if (CMPV.loading) return;
+    CMPV.loading = true;
+    var settled = false, timer = setTimeout(function () { finish(null); }, 90000);
+    function finish(d, raw) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      CMPV.loading = false;
+      var prev = CMPV.data, built = Date.parse(d && d.meta && d.meta.built);
+      if (d && d.meta && Array.isArray(d.C) && d.C.every(function (c) { return c && typeof c === 'object'; }) && isFinite(built) &&
+          (!prev || built >= Date.parse(prev.meta.built))) {
+        d.C.forEach(function (c) { if (c && c.st === 'UNKNOWN' && c.metaStatus === 'WITH_ISSUES') c.st = 'WITH_ISSUES'; });
+        if (raw) RAW = raw;
+        CMPV.data = d;
+        CMPV.err = lastErr = '';
+        failures = 0;
+        lastCheck = Date.now();
+        nextTry = 0;
+      } else {
+        var retry = Math.min(15, Math.pow(2, Math.min(failures++, 4))) * 60000;
+        nextTry = Date.now() + retry;
+        lastCheck = 0;
+        if (prev) lastErr = 'تعذّر التحديث — المعروض آخر نسخة صحيحة';
+        else CMPV.err = 'تعذّر تحميل بيانات الحملات. إعادة المحاولة تلقائيًا عند توفر البيانات.';
+        setTimeout(refreshDue, retry);
+      }
+      if (typeof P !== 'undefined' && P !== 'mkr') return;
+      if (CMPV.tab === 'camp' && (!prev || prev !== CMPV.data)) draw();
+      if (active()) {
+        if (prev) keep(draw); else draw();
+      }
+    }
+    try { (window.__CMP_SOURCE || window.cmpSourcePortal_)(finish, function () { finish(null); }); }
+    catch (e) { finish(null); }
+  }
   function keep(fn) { if (!document.getElementById('cxr')) return; var y = window.scrollY, tw = document.querySelector('#cxr .cx-tw'), x = tw ? tw.scrollLeft : 0; fn(); window.scrollTo(0, y); var t2 = document.querySelector('#cxr .cx-tw'); if (t2) t2.scrollLeft = x; }
   // مصدر خام اللوحة (للوكلاء والقرارات): نفس نداء portalMos اللي cmpLoad_ بيعمله — بنحتفظ بالرد كامل بدل ما نعيد النداء
-  if (!window.__CMP_SOURCE) window.__CMP_SOURCE = function (ok, ko) { google.script.run.withSuccessHandler(function (d) { RAW = d; var c = d && d.ext && d.ext.campaigns; if (c && c.meta) c.__dashAt = d.builtAt || ''; ok(c); }).withFailureHandler(ko).portalMos(typeof PV === 'string' ? PV : ''); };
+  if (!window.__CMP_SOURCE) window.__CMP_SOURCE = function (ok, ko) { google.script.run.withSuccessHandler(function (d) { var c = d && d.ext && d.ext.campaigns; if (c && c.meta) c.__dashAt = d.builtAt || ''; ok(c, d); }).withFailureHandler(ko).portalMos(typeof PV === 'string' ? PV : ''); };
   // تحديث تلقائي: كل 15 دقيقة طول ما التبويب مفتوح والصفحة ظاهرة (البيانات نفسها بتتبني كل ساعة)
-  setInterval(function () { if (CMPV.tab === 'cxr' && CMPV.data && document.visibilityState === 'visible' && document.getElementById('cxr')) reload(false); }, 15 * 60e3);
+  setInterval(refreshDue, 60000);
+  document.addEventListener('visibilitychange', refreshDue);
+  window.addEventListener('pageshow', refreshDue);
+  window.addEventListener('online', refreshDue);
+  window.addEventListener('focus', refreshDue);
   document.addEventListener('click', function (e) { var nm = e.target.closest && e.target.closest('#cxr .cx-nmt'); if (nm && window.matchMedia && window.matchMedia('(hover: none)').matches && nm.scrollWidth > nm.clientWidth + 1 && !nm.classList.contains('full')) { nm.classList.add('full'); e.stopPropagation(); return; } var t = e.target.closest && e.target.closest('[data-cx]'); if (!t || !document.getElementById('cxr')) return; var v = t.getAttribute('data-cx'), i = v.indexOf(':'), g = v.slice(0, i), k = v.slice(i + 1);
     if (g === 'per' && k === 'cu' && !S.cf && DAYS()) { var dt = DAYS().to, z = new Date(dt + 'T00:00:00Z'); z.setUTCDate(z.getUTCDate() - 6); S.ct = dt; S.cf = z.toISOString().slice(0, 10) < DAYS().from ? DAYS().from : z.toISOString().slice(0, 10); }
     if (g === 'per' || g === 'mk' || g === 'run') S[g] = k; else if (g === 'c') S.open[k] = !S.open[k]; else if (g === 'a') S.openAs[k] = !S.openAs[k];
     else if (g === 'act') { if (k === 'refresh') return reload(true); if ((k === 'xls' || k === 'pdf') && !cxCanExp()) return; if (k === 'xls') return xls(); if (k === 'pdf') { var b = document.getElementById('pdf'); return b ? b.click() : window.print(); } }
     draw(); });
   document.addEventListener('change', function (e) { var t = e.target; if (!t.getAttribute || !t.getAttribute('data-cxs') || !document.getElementById('cxr')) return; S[t.getAttribute('data-cxs')] = t.value; draw(); });
-  window.__CXR = { html: html, _reload: reload, _setRaw: function (r) { RAW = r; }, _model: model, _insights: insights, _W: W, _S: S, _perInfo: perInfo, _cuBad: cuBad, _xlsRows: function () { return model(CMPV.data).pool; } };
+  window.__CXR = { ensure: ensure, html: html, _reload: reload, _setRaw: function (r) { RAW = r; }, _model: model, _insights: insights, _W: W, _S: S, _perInfo: perInfo, _cuBad: cuBad, _xlsRows: function () { return model(CMPV.data).pool; } };
 })();
