@@ -359,7 +359,21 @@
   function reload(manual) {
     if (CMPV.loading) return;
     CMPV.loading = true;
-    var settled = false, timer = setTimeout(function () { finish(null); }, 90000);
+    // The portal keeps the pending read until sign-in or network recovery.
+    // Do not queue another read while it waits. Keep a full timeout after resume.
+    var settled = false, waiting = false, timer = setTimeout(deadline, 90000);
+    function deadline() {
+      if (settled) return;
+      var box = document.getElementById('__signin');
+      if ((box && box.style.display !== 'none') ||
+          (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        waiting = true;
+        timer = setTimeout(deadline, 5000);
+      } else if (waiting) {
+        waiting = false;
+        timer = setTimeout(deadline, 90000);
+      } else finish(null);
+    }
     function finish(d, raw) {
       if (settled) return;
       settled = true;
