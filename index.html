@@ -670,6 +670,7 @@ function draw(){fill();var o=document.getElementById('out');o.innerHTML=bst()+re
  Array.prototype.forEach.call(document.querySelectorAll('#out .seg:not(.per) button'),function(b){b.onclick=function(){PM=b.getAttribute('data-m');draw()}});
  Array.prototype.forEach.call(document.querySelectorAll('#out .dsh'),function(b){b.onclick=function(){var d=b.getAttribute('data-d');DSHOW=DSHOW===d?null:d;var y=window.scrollY;draw();window.scrollTo(0,y)}});
  // 01/12: شريط الفترة الواحد (المسوقين + الحسابات)
+ var pb=document.querySelector('#out [data-bar=mg] [aria-pressed=true]');if(pb){var pw=pb.parentNode,r1=pb.getBoundingClientRect(),r2=pw.getBoundingClientRect();if(r1.left<r2.left)pw.scrollLeft+=r1.left-r2.left-8;else if(r1.right>r2.right)pw.scrollLeft+=r1.right-r2.right+8} // الموبايل: الفترة المختارة تفضل باينة في الشريط
  Array.prototype.forEach.call(document.querySelectorAll('#out .per button'),function(b){b.onclick=function(){var id=b.parentNode.getAttribute('data-bar'),k=b.getAttribute('data-k'),g;if(id==='inv'){IM=k;draw();return}if(id==='mg'){if(k==='c'&&MGP!=='c'){g=mgRange();MGF=g[0];MGT=g[1]}MGP=k;draw();return}if(id==='mk'){if(k==='c'&&MKP!=='c'){g=mkRange();MKF=g[0];MKT=g[1]}MKP=k}else{if(k==='c'&&FP!=='c'){g=finRange();FF=g[0];FT=g[1]}FP=k}draw()}});
  Array.prototype.forEach.call(document.querySelectorAll('#out .perd input'),function(i){i.onchange=function(){if(!i.value)return;if(i.getAttribute('data-bar')==='mg'){if(i.getAttribute('data-w')==='f')MGF=i.value;else MGT=i.value;MGP='c';draw();return}if(i.getAttribute('data-bar')==='mk'){if(i.getAttribute('data-w')==='f')MKF=i.value;else MKT=i.value;MKP='c'}else{if(i.getAttribute('data-w')==='f')FF=i.value;else FT=i.value;FP='c'}draw()}})}
 document.getElementById('m').onchange=function(){M=this.value;draw()};
@@ -1014,7 +1015,8 @@ if (false) module.exports = { mgSeries: mgSeries, mgMore: mgMore, mgModel: mgMod
 
 // واجهة «الإدارة» — بتستخدم مكونات صفحة CEO نفسها (kpi/grid/pn/pbar/perBar) ومفيش أي حساب هنا غير العرض. الأرقام من mgModel.
 var MGP = 't', MGF = '', MGT = '', MGL = false, MGDL = false, MGM = null, MGR = 0;
-function mgRange() { if (MGP === '30') { var t = iso(new Date()), d = new Date(); d.setDate(d.getDate() - 29); return [iso(d), t]; } return rng(MGP, MGF, MGT); }
+function mgOrdF(f) { var R = MGP === 'all' ? mgOrd_(D) : null; return R && f < R.lo ? R.lo : f; } // سجل الطلبات من الخادم بيبدأ من R.lo؛ «الكل» بيعرض المتاح منه وتاريخه في العنوان
+function mgRange() { if (MGP === 'all') return [MG.START, iso(new Date())]; /* 1/1/2027 (المالك): «الكل» من أول يوم مسجل لحد النهارده */ if (MGP === '30') { var t = iso(new Date()), d = new Date(); d.setDate(d.getDate() - 29); return [iso(d), t]; } return rng(MGP, MGF, MGT); }
 // بيانات Marketing OS: نفس نداء صفحة التسويق (portalMos) — مرة عند الفتح ومع التحديث اليدوي بس
 function mgMos() { try { google.script.run.withSuccessHandler(function (m) { if (m && !m.__denied && !m.__err) { MGM = m; if (P === 'mgmt' && D) draw(); } }).withFailureHandler(function () {}).portalMos(PV); } catch (x) {} }
 function mgV(v, u) { return v === null || v === undefined ? '<span class="sub" style="font-size:15px">مش متاح</span>' : n(v) + (u === '' ? '' : ' <small>' + (u || 'ج.م') + '</small>'); }
@@ -1054,7 +1056,7 @@ function mgPage() {
   var g = mgRange(), f = g[0], e = g[1], X = mgModel(D, MGP, f, e), S = X.sales, Y = mgMore(D, MGM, MGP, f, e, X, iso(new Date()));
   var lab = { t: 'امبارح', y: 'اليوم اللي قبله', '7': 'الـ7 أيام اللي قبلها', '30': 'الـ30 يوم اللي قبلها', m: 'نفس الأيام الشهر اللي فات', pm: 'الشهر اللي قبله', c: 'الفترة اللي قبلها' }[MGP];
   var title = function (a) { return MGP === 't' ? a + ' اليوم' : MGP === 'y' ? a + ' أمس' : a; };
-  var bar = perBar('mg', [['t', 'اليوم'], ['y', 'أمس'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوم'], ['m', 'الشهر الحالي'], ['pm', 'الشهر السابق']], MGP, f, e);
+  var bar = perBar('mg', [['t', 'اليوم'], ['y', 'أمس'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوم'], ['m', 'الشهر الحالي'], ['pm', 'الشهر السابق'], ['all', 'الكل']], MGP, f, e, MGP === 'all' ? 'كل الأيام المسجلة: ' + [f, e].map(function (d) { return +d.slice(8) + '/' + +d.slice(5, 7) + '/' + d.slice(0, 4); }).join(' لحد ') : '');
   var h = '<div class="sh" style="align-items:flex-end">' + head('الإدارة', 'آخر تحديث للبيانات <span class="num">' + esc(X.at || '—') + '</span>') + '<button type="button" class="btn sc mgr2 noprint" style="min-height:38px">' + (MGR > Date.now() ? 'اتحدّث' : 'تحديث') + '</button></div>' + bar;
   // 1) إجمالي المبيعات والمورد والمتبقي
   var col = S.state === 'over' ? 'var(--teal)' : S.state === 'under' ? 'var(--red)' : S.state === 'eq' ? 'var(--teal)' : 'var(--grey)';
@@ -1071,7 +1073,7 @@ function mgPage() {
     mgCard('day', 'المرتجع والملغي', mgV(X.rc.n.c, 'طلب'), 'قيمتهم ' + mgV(X.rc.v.c) + '<br>بيوم الرجوع أو الإلغاء<br>مرتجع ' + mgV(R.n.c, '') + ' · ملغي ' + mgV(C.n.c, '') + (X.rc.by && (X.rc.by.co || X.rc.by.cr) ? '<br>' + [X.rc.by.co ? 'شركة الشحن ' + n(X.rc.by.co) : '', X.rc.by.cr ? 'مندوب ' + n(X.rc.by.cr) : ''].filter(Boolean).join(' · ') : ''), mgD(X.rc.n, false, lab) + mgD(X.rc.v, false, lab, 1)
       + (X.rc.L && X.rc.L.length ? '<button type="button" class="btn sc mgl" aria-expanded="' + MGL + '" style="margin-top:8px;min-height:36px;align-self:flex-start">' + (MGL ? 'إخفاء الطلبات' : 'عرض الطلبات') + ' (' + n(X.rc.btnN) + ')' + (X.rc.fuN ? ' <small>+ ' + n(X.rc.fuN) + ' استبدال/استرجاع</small>' : '') + '</button>' : '') + (MGL && X.rc.L && X.rc.L.length ? '<div class="mgpop" role="region" aria-label="الطلبات المرتجعة والملغية">' + mgRcTable(X.rc.L.filter(function (o) { return !o.fu; }).concat(X.rc.L.filter(function (o) { return o.fu; }))) + '</div>' : ''))
   ]).replace('<div class="k mgk" data-go="bd" role="button" tabindex="0" aria-label="تسليمات شركة الشحن', '<div class="k mgk mgrc' + (MGDL ? ' mgopen' : '') + '" data-go="bd" role="button" tabindex="0" aria-label="تسليمات شركة الشحن').replace('<div class="k mgk" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي', '<div class="k mgk mgrc' + (MGL ? ' mgopen' : '') + '" data-go="day" role="button" tabindex="0" aria-label="المرتجع والملغي');
-  h += mgLifeUI(f, e, iso(new Date()));
+  h += mgLifeUI(mgOrdF(f), e, iso(new Date()));
   h += mgProbUI(iso(new Date()));
   // 3) التوريدات والمستحقات
   var U = Y.dues;
@@ -1094,7 +1096,7 @@ function mgPage() {
       + '<div><span class="sub">متوسط مدة التسليم</span>' + (E.dur === null || E.dur === undefined ? '<b>مش متاح</b>' : '<b>' + E.dur.toFixed(1) + ' يوم</b>' + (E.durO === null || E.durO === undefined || Math.abs(E.dur - E.durO) < 0.05 ? '' : ' <span class="' + (E.dur < E.durO ? 'mgup' : 'mgdn') + '">' + (E.dur > E.durO ? '▲' : '▼') + Math.abs(E.dur - E.durO).toFixed(1) + '</span>')) + '</div>'
       + '<div><span class="sub">الطلبات المتأخرة · دلوقتي</span>' + (E.late === null || E.late === undefined ? '<b>مش متاح</b>' : '<b>' + n(E.late) + ' شحنة</b>' + (E.stale ? '<span class="sub">' + n(E.stale) + ' أقدم من 30 يوم محتاجة مراجعة</span>' : '')) + '</div></div></div>'
   ]);
-  h += mgGovUI(f, e);
+  h += mgGovUI(mgOrdF(f), e);
   // 6) التسويق والمستهدف
   var K = Y.mkt, tg = K.target === null ? null : Math.min(K.target, 100 / 60);
   h += '<section class="pn mgk" data-go="mk" role="button" tabindex="0" aria-label="أداء التسويق — افتح المسوقين"><div class="sh"><h2>التسويق وتحقيق المستهدف</h2><span class="sub">المستهدف 60–100 طلب في اليوم</span></div>'
@@ -1283,7 +1285,7 @@ function mgProds(Q, f, e) {
 // الضغط على أي كارت بيفتح الصفحة المرتبطة بنفس الفترة
 function mgGo(t) {
   if (t === 'fin') { FP = MGP === 't' || MGP === 'y' || MGP === 'm' ? MGP : 'c'; if (FP === 'c') { var g = mgRange(); FF = g[0]; FT = g[1]; } }
-  if (t === 'mk') { MKP = MGP === '30' || MGP === 'pm' || MGP === 'c' ? 'c' : MGP; if (MKP === 'c') { var g2 = mgRange(); MKF = g2[0]; MKT = g2[1]; } }
+  if (t === 'mk') { MKP = MGP === '30' || MGP === 'pm' || MGP === 'c' || MGP === 'all' ? 'c' : MGP; if (MKP === 'c') { var g2 = mgRange(); MKF = g2[0]; MKT = g2[1]; } }
   P = t; Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function (x) { if (x.getAttribute('data-p') === P) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   draw(); window.scrollTo(0, 0);
 }
